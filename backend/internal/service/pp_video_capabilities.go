@@ -100,8 +100,8 @@ func PPVideoCapabilitiesForModel(platform string, model string) PPVideoModelCapa
 	case Platform88APIVideo:
 		fillPPVideoGeneralModelCapabilities(&capabilities, model)
 	case PlatformMaiTokenSeedance:
-		if _, ok := ppVideoMaiTokenPublicModel(model); ok {
-			fillPPVideoMaiTokenCapabilities(&capabilities)
+		if spec, ok := maiTokenModelSpecFor(model); ok {
+			fillPPVideoMaiTokenCapabilities(&capabilities, spec)
 		}
 	case PlatformJijiuSeedance:
 		if spec, ok := jijiuModelSpecFor(model); ok {
@@ -155,6 +155,27 @@ func PPVideoCapabilitiesForModel(platform string, model string) PPVideoModelCapa
 		if spec, ok := v6kModelSpecFor(model); ok {
 			fillPPVideoV6KCapabilities(&capabilities, spec)
 		}
+	case PlatformFoxSeedance:
+		if spec, ok := foxModelSpecFor(model); ok {
+			fillPPVideoFoxCapabilities(&capabilities, spec)
+		}
+	case PlatformShuikuleSeedance:
+		if spec, ok := shuikuleModelSpecFor(model); ok {
+			fillPPVideoShuikuleCapabilities(&capabilities, spec)
+		}
+	case PlatformJYYSeedance:
+		if spec, ok := jyyModelSpecFor(model); ok {
+			fillPPVideoJYYCapabilities(&capabilities, spec)
+		}
+	case PlatformEvenSeedance:
+		// Only a model with a table row has known limits; any other model reports protocols only.
+		if spec, ok := evenTableSpecFor(model); ok {
+			fillPPVideoEvenCapabilities(&capabilities, spec)
+		}
+	case PlatformDramaSeedance:
+		if spec, ok := dramaModelSpecFor(model); ok {
+			fillPPVideoDramaCapabilities(&capabilities, spec)
+		}
 	case PlatformSeedanceHub:
 		if line, ok := SeedanceHubLineByName(model); ok {
 			fillSeedanceHubCapabilities(&capabilities, line)
@@ -178,15 +199,18 @@ func fillPPVideoJijiuCapabilities(capabilities *PPVideoModelCapabilities, spec j
 	capabilities.Callback = ppVideoCapBool(false)
 }
 
-func fillPPVideoMaiTokenCapabilities(capabilities *PPVideoModelCapabilities) {
-	capabilities.Duration = &PPVideoDurationRange{Min: maiTokenMinDurationSeconds, Max: maiTokenMaxDurationSeconds}
-	capabilities.Resolutions = []string{VideoBillingResolution480P}
-	// The ratio is passed through to the upstream unchecked, so it is not listed.
+func fillPPVideoMaiTokenCapabilities(capabilities *PPVideoModelCapabilities, spec maiTokenModelSpec) {
+	capabilities.Duration = &PPVideoDurationRange{Min: spec.MinSeconds, Max: spec.MaxSeconds}
+	capabilities.Resolutions = append([]string(nil), spec.Resolutions...)
+	// A model without a Ratios list passes the ratio through to the upstream unchecked, so none is listed.
+	if len(spec.Ratios) > 0 {
+		capabilities.Ratios = append([]string(nil), spec.Ratios...)
+	}
 	capabilities.Assets = &PPVideoAssetCapabilities{
-		FirstLastFrame:  ppVideoCapBool(true),
-		ReferenceImages: ppVideoCapInt(maiTokenMaxReferenceImages),
-		ReferenceVideos: ppVideoCapInt(maiTokenMaxReferenceVideos),
-		ReferenceAudios: ppVideoCapInt(maiTokenMaxReferenceAudios),
+		FirstLastFrame:  ppVideoCapBool(spec.FirstLastFrame),
+		ReferenceImages: ppVideoCapInt(spec.MaxImages),
+		ReferenceVideos: ppVideoCapInt(spec.MaxVideos),
+		ReferenceAudios: ppVideoCapInt(spec.MaxAudios),
 	}
 	capabilities.GenerateAudio = ppVideoCapBool(true)
 	capabilities.Callback = ppVideoCapBool(false)

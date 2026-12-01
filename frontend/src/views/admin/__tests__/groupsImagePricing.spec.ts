@@ -50,6 +50,11 @@ describe("groups image pricing platform support", () => {
 	expect(supportsVideoPricingPlatform("xm-seedance")).toBe(true);
 	expect(supportsVideoPricingPlatform("naiwa-seedance")).toBe(true);
 	expect(supportsVideoPricingPlatform("v6k-seedance")).toBe(true);
+	expect(supportsVideoPricingPlatform("fox-seedance")).toBe(true);
+	expect(supportsVideoPricingPlatform("shuikule-seedance")).toBe(true);
+	expect(supportsVideoPricingPlatform("jyy-seedance")).toBe(true);
+	expect(supportsVideoPricingPlatform("even-seedance")).toBe(true);
+	expect(supportsVideoPricingPlatform("drama-seedance")).toBe(true);
 	expect(supportsVideoPricingPlatform("kyy-wan")).toBe(true);
     expect(supportsVideoPricingPlatform("guangying")).toBe(true);
     expect(supportsVideoPricingPlatform("opone")).toBe(true);
@@ -82,6 +87,11 @@ describe("groups image pricing platform support", () => {
 	expect(isPPVideoPricingPlatform("xm-seedance")).toBe(true);
 	expect(isPPVideoPricingPlatform("naiwa-seedance")).toBe(true);
 	expect(isPPVideoPricingPlatform("v6k-seedance")).toBe(true);
+	expect(isPPVideoPricingPlatform("fox-seedance")).toBe(true);
+	expect(isPPVideoPricingPlatform("shuikule-seedance")).toBe(true);
+	expect(isPPVideoPricingPlatform("jyy-seedance")).toBe(true);
+	expect(isPPVideoPricingPlatform("even-seedance")).toBe(true);
+	expect(isPPVideoPricingPlatform("drama-seedance")).toBe(true);
 	expect(isPPVideoPricingPlatform("kyy-wan")).toBe(true);
     expect(isPPVideoPricingPlatform("guangying")).toBe(true);
     expect(isPPVideoPricingPlatform("opone")).toBe(true);
@@ -111,6 +121,11 @@ describe("groups image pricing platform support", () => {
 	expect(usesGroupVideoPriceConfig("xm-seedance")).toBe(false);
 	expect(usesGroupVideoPriceConfig("naiwa-seedance")).toBe(false);
 	expect(usesGroupVideoPriceConfig("v6k-seedance")).toBe(false);
+	expect(usesGroupVideoPriceConfig("fox-seedance")).toBe(false);
+	expect(usesGroupVideoPriceConfig("shuikule-seedance")).toBe(false);
+	expect(usesGroupVideoPriceConfig("jyy-seedance")).toBe(false);
+	expect(usesGroupVideoPriceConfig("even-seedance")).toBe(false);
+	expect(usesGroupVideoPriceConfig("drama-seedance")).toBe(false);
 	expect(usesGroupVideoPriceConfig("kyy-wan")).toBe(false);
     expect(usesGroupVideoPriceConfig("guangying")).toBe(false);
     expect(usesGroupVideoPriceConfig("opone")).toBe(false);

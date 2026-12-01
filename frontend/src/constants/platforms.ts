@@ -22,6 +22,11 @@ export const VIDEO_ACCOUNT_PLATFORMS = [
 	'xm-seedance',
 	'naiwa-seedance',
 	'v6k-seedance',
+	'fox-seedance',
+	'shuikule-seedance',
+	'jyy-seedance',
+	'even-seedance',
+	'drama-seedance',
   'mai-token-seedance',
   'guangying',
   'opone',
@@ -72,6 +77,11 @@ export const CHANNEL_PRICING_PLATFORMS = [
 	'xm-seedance',
 	'naiwa-seedance',
 	'v6k-seedance',
+	'fox-seedance',
+	'shuikule-seedance',
+	'jyy-seedance',
+	'even-seedance',
+	'drama-seedance',
   'mai-token-seedance',
   'seedance-hub',
   'guangying',
@@ -341,6 +351,51 @@ export const VIDEO_ACCOUNT_PLATFORM_METADATA: Record<
 		accountType: 'apikey',
 		authScheme: 'bearer'
 	},
+	'fox-seedance': {
+		id: 'fox-seedance',
+		label: '狐AI Seedance',
+		defaultBaseUrl: 'https://newapi.foxfoxiiix.xyz',
+		baseUrlPlaceholder: 'https://newapi.foxfoxiiix.xyz',
+		apiKeyPlaceholder: 'sk-...',
+		accountType: 'apikey',
+		authScheme: 'bearer'
+	},
+	'shuikule-seedance': {
+		id: 'shuikule-seedance',
+		label: 'Shuikule Seedance',
+		defaultBaseUrl: 'https://shuikule.top',
+		baseUrlPlaceholder: 'https://shuikule.top',
+		apiKeyPlaceholder: 'sk-...',
+		accountType: 'apikey',
+		authScheme: 'bearer'
+	},
+	'jyy-seedance': {
+		id: 'jyy-seedance',
+		label: 'JYY Seedance',
+		defaultBaseUrl: 'https://shu89.com',
+		baseUrlPlaceholder: 'https://shu89.com',
+		apiKeyPlaceholder: 'sk-...',
+		accountType: 'apikey',
+		authScheme: 'bearer'
+	},
+	'even-seedance': {
+		id: 'even-seedance',
+		label: 'Even Seedance',
+		defaultBaseUrl: 'https://newapi.nskeven.uk',
+		baseUrlPlaceholder: 'https://newapi.nskeven.uk',
+		apiKeyPlaceholder: 'sk-...',
+		accountType: 'apikey',
+		authScheme: 'bearer'
+	},
+	'drama-seedance': {
+		id: 'drama-seedance',
+		label: 'Drama Seedance',
+		defaultBaseUrl: 'https://drama.dafeiyangapi.top',
+		baseUrlPlaceholder: 'https://drama.dafeiyangapi.top',
+		apiKeyPlaceholder: 'sk-...',
+		accountType: 'apikey',
+		authScheme: 'bearer'
+	},
   'mai-token-seedance': {
     id: 'mai-token-seedance',
     label: 'Mai Token Seedance',
@@ -522,7 +577,12 @@ export const SEEDANCE_HUB_MEMBER_PLATFORMS: readonly string[] = [
   'zexi-seedance',
   'xm-seedance',
   'naiwa-seedance',
-  'v6k-seedance'
+  'v6k-seedance',
+  'fox-seedance',
+  'shuikule-seedance',
+  'jyy-seedance',
+  'even-seedance',
+  'drama-seedance'
 ]
 
 /** Whether a group of this platform can carry line routes: an aggregate group, or the ordinary group of a Seedance platform. */

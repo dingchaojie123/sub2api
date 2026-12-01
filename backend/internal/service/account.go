@@ -877,6 +877,36 @@ func requestedModelLookupAliases(platform, requestedModel string) []string {
 			aliases = addAlias(aliases, alias)
 		}
 		return aliases
+	case PlatformFoxSeedance:
+		var aliases []string
+		for _, alias := range ppVideoFoxModelAliases(trimmed) {
+			aliases = addAlias(aliases, alias)
+		}
+		return aliases
+	case PlatformShuikuleSeedance:
+		var aliases []string
+		for _, alias := range ppVideoShuikuleModelAliases(trimmed) {
+			aliases = addAlias(aliases, alias)
+		}
+		return aliases
+	case PlatformJYYSeedance:
+		var aliases []string
+		for _, alias := range ppVideoJYYModelAliases(trimmed) {
+			aliases = addAlias(aliases, alias)
+		}
+		return aliases
+	case PlatformEvenSeedance:
+		var aliases []string
+		for _, alias := range ppVideoEvenModelAliases(trimmed) {
+			aliases = addAlias(aliases, alias)
+		}
+		return aliases
+	case PlatformDramaSeedance:
+		var aliases []string
+		for _, alias := range ppVideoDramaModelAliases(trimmed) {
+			aliases = addAlias(aliases, alias)
+		}
+		return aliases
 	case PlatformKyyWan:
 		var aliases []string
 		for _, alias := range ppVideoKyyWanModelAliases(trimmed) {

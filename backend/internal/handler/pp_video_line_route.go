@@ -21,11 +21,16 @@ import (
 
 // routePPVideoSubmission prepares the client's request for the line its group routes `line` to.
 // It returns nil, and the request is served by `line` itself, when the group has no route for the
-// line or when the target cannot take this particular request (the request is invalid for the
-// target's platform): a route must never turn a request that works into an error.
+// line or when no target of the route can take this particular request (the request is invalid for
+// the target's platform): a route must never turn a request that works into an error.
 //
-// The request is always validated against the line the client asked for first (by the caller), so
-// the client gets the same errors whatever the route is.
+// A route can have two targets: a request that states a length within the route's short rule is
+// offered to the short target first and, when that cannot take it, to the route's own target; every
+// other request is offered to the route's own target. The first target that can take the request wins.
+//
+// The request was validated and hashed above as a request for the line the client asked for, so
+// the client gets the same errors whatever the route is. durationMilliseconds is the length that
+// request states (<= 0: not stated or not readable); a short rule applies only to a known length.
 func (h *OpenAIGatewayHandler) routePPVideoSubmission(
 	c *gin.Context,
 	reqLog *zap.Logger,
@@ -34,21 +39,21 @@ func (h *OpenAIGatewayHandler) routePPVideoSubmission(
 	operation service.PPVideoOperation,
 	originalBody []byte,
 	unified bool,
+	durationMilliseconds int64,
 ) *service.PPVideoRoutedRequest {
-	target, routed := h.gatewayService.ResolvePPVideoLineRoute(c.Request.Context(), groupID, line)
-	if !routed {
-		return nil
-	}
-	prepared, reason, err := service.PreparePPVideoRoutedRequest(target, operation, originalBody, unified)
-	if err != nil {
-		fields := []zap.Field{zap.String("line", line.Name), zap.String("target", target.Name), zap.String("reason", reason), zap.Error(err)}
-		if groupID != nil {
-			fields = append(fields, zap.Int64("group_id", *groupID))
+	for _, target := range h.gatewayService.ResolvePPVideoLineRouteCandidates(c.Request.Context(), groupID, line, durationMilliseconds) {
+		prepared, reason, err := service.PreparePPVideoRoutedRequest(target, operation, originalBody, unified)
+		if err != nil {
+			fields := []zap.Field{zap.String("line", line.Name), zap.String("target", target.Name), zap.String("reason", reason), zap.Error(err)}
+			if groupID != nil {
+				fields = append(fields, zap.Int64("group_id", *groupID))
+			}
+			reqLog.Info("pp_video.line_route_skipped", fields...)
+			continue
 		}
-		reqLog.Info("pp_video.line_route_skipped", fields...)
-		return nil
+		return prepared
 	}
-	return prepared
+	return nil
 }
 
 // ppVideoRoutedAccountCheck runs the checks of a submission that depend on the selected account
@@ -85,8 +90,12 @@ func ppVideoRouteSourceLine(groupPlatform string, public service.PPVideoPublicRe
 }
 
 type ppVideoLineRouteRequest struct {
-	LineName       string `json:"line_name"`
+	LineName string `json:"line_name"`
+	// TargetLineName ("line 1") serves every request the short rule does not take; empty = the line itself.
 	TargetLineName string `json:"target_line_name"`
+	// ShortTargetLineName ("line 2") serves the requests of at most MaxDurationSeconds; empty = no short rule.
+	ShortTargetLineName string `json:"short_target_line_name"`
+	MaxDurationSeconds  int    `json:"max_duration_seconds"`
 }
 
 // AdminGetGroupLineRoutes lists the lines of a Seedance aggregate group with their routes.
@@ -116,7 +125,13 @@ func (h *OpenAIGatewayHandler) AdminSetGroupLineRoute(c *gin.Context) {
 		response.BadRequest(c, "Invalid request body")
 		return
 	}
-	if err := h.gatewayService.SetPPVideoLineRoute(c.Request.Context(), groupID, req.LineName, req.TargetLineName); err != nil {
+	target, shortTarget := req.TargetLineName, req.ShortTargetLineName
+	if strings.TrimSpace(shortTarget) == "" && req.MaxDurationSeconds > 0 && strings.TrimSpace(target) != "" {
+		// The earlier form of this request: one target plus a length limit meant "requests of at most
+		// that many seconds go to the target, the rest stay on the line itself".
+		target, shortTarget = "", target
+	}
+	if err := h.gatewayService.SetPPVideoLineRouteWithShortRule(c.Request.Context(), groupID, req.LineName, target, shortTarget, req.MaxDurationSeconds); err != nil {
 		response.ErrorFrom(c, err)
 		return
 	}

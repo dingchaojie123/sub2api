@@ -271,11 +271,20 @@ func validateMaiTokenMultipartUploads(submission *PPVideoSubmissionBody) error {
 	if firstCount > 0 && referenceFiles+imageURLs+videoURLs+audioURLs > 0 {
 		return fmt.Errorf("Mai Token Seedance cannot combine first/last frames with reference media")
 	}
-	if referenceFiles+imageURLs > maiTokenMaxReferenceImages {
-		return fmt.Errorf("Mai Token Seedance accepts at most %d reference images", maiTokenMaxReferenceImages)
+	// The limits are the model's own; the normalizer has already accepted the model name, and the
+	// canonical body carries the upstream id.
+	spec, ok := maiTokenModelSpecFor(gjson.GetBytes(submission.JSON, "model").String())
+	if !ok {
+		return fmt.Errorf("Mai Token Seedance model is not supported")
 	}
-	if referenceFiles+imageURLs+videoURLs+audioURLs > maiTokenMaxReferences {
-		return fmt.Errorf("Mai Token Seedance accepts at most %d reference items", maiTokenMaxReferences)
+	if !spec.FirstLastFrame && (firstFiles > 0 || lastFiles > 0) {
+		return fmt.Errorf("Mai Token Seedance does not support first/last frames for this model")
+	}
+	if referenceFiles+imageURLs > spec.MaxImages {
+		return fmt.Errorf("Mai Token Seedance accepts at most %d reference images", spec.MaxImages)
+	}
+	if spec.MaxReferenceTotal > 0 && referenceFiles+imageURLs+videoURLs+audioURLs > spec.MaxReferenceTotal {
+		return fmt.Errorf("Mai Token Seedance accepts at most %d reference items", spec.MaxReferenceTotal)
 	}
 	return nil
 }

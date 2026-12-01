@@ -21,7 +21,8 @@ const ppVideoTaskAdminFrom = ppVideoTaskRecordFrom + `
 var ppVideoTaskAdminColumns = ppVideoTaskRecordColumns + `,
 		t.user_id, COALESCE(u.email, ''), COALESCE(u.username, ''),
 		t.api_key_id, t.account_id, COALESCE(a.name, ''),
-		t.group_id, COALESCE(g.name, '')`
+		t.group_id, COALESCE(g.name, ''),
+		COALESCE(t.reference_assets, '')`
 
 // buildPPVideoTaskAdminWhere 生成管理端列表 / 计数共用的 WHERE 子句与参数。
 // 没有任何筛选时返回恒真条件，调用方可直接拼接 "WHERE " + where。
@@ -129,16 +130,19 @@ func (r *usageBillingRepository) GetPPVideoTaskForAdmin(ctx context.Context, tas
 func scanPPVideoTaskAdminRecord(row ppVideoTaskScanner) (*service.PPVideoTaskAdminRecord, error) {
 	var record service.PPVideoTaskAdminRecord
 	var groupID sql.NullInt64
+	var referenceAssets string
 	if err := scanPPVideoTaskRecordInto(row, &record.PPVideoTaskRecord,
 		&record.UserID, &record.UserEmail, &record.Username,
 		&record.APIKeyID, &record.AccountID, &record.AccountName,
 		&groupID, &record.GroupName,
+		&referenceAssets,
 	); err != nil {
 		return nil, err
 	}
 	if groupID.Valid {
 		record.GroupID = &groupID.Int64
 	}
+	record.ReferenceAssets = service.ParsePPVideoReferenceAssets(referenceAssets)
 	return &record, nil
 }
 

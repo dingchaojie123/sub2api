@@ -37,7 +37,21 @@ export default {
       billing: 'Billing status',
       held: 'Credits held',
       endpoint: 'Endpoint',
-      viewUser: "View this user's tasks"
+      viewUser: "View this user's tasks",
+      assets: 'Reference assets',
+      assetsHint: 'Links recorded at submission; they may fail to load once expired or if the source blocks hotlinking.',
+      assetLoadFailed: 'Failed to load',
+      assetOpen: 'Open original link',
+      assetVideo: 'Video',
+      assetAudio: 'Audio',
+      assetRole: {
+        first_frame: 'First frame',
+        last_frame: 'Last frame',
+        reference: 'Reference',
+        reference_image: 'Reference image',
+        reference_video: 'Reference video',
+        reference_audio: 'Reference audio'
+      }
     }
   }
 }

@@ -38,7 +38,7 @@ func (h *OpenAIGatewayHandler) PPVideoStatus(c *gin.Context) {
 func (h *OpenAIGatewayHandler) PPVideoContent(c *gin.Context) {
 	apiKey, ok := middleware2.GetAPIKeyFromContext(c)
 	if !ok || apiKey == nil || apiKey.Group == nil ||
-		(apiKey.Group.Platform != service.PlatformCTMOSeedance && apiKey.Group.Platform != service.PlatformXingAPISeedance && apiKey.Group.Platform != service.PlatformJijiuSeedance && apiKey.Group.Platform != service.PlatformMiaowuSeedance && apiKey.Group.Platform != service.PlatformPaisioSeedance && apiKey.Group.Platform != service.PlatformApophisSeedance && apiKey.Group.Platform != service.PlatformXSNSeedance && apiKey.Group.Platform != service.PlatformFengyueSeedance && apiKey.Group.Platform != service.PlatformHongpeiSeedance && apiKey.Group.Platform != service.PlatformVshiSeedance && apiKey.Group.Platform != service.PlatformHuahuoSeedance && apiKey.Group.Platform != service.PlatformZexiSeedance && apiKey.Group.Platform != service.PlatformXMSeedance && apiKey.Group.Platform != service.PlatformNaiwaSeedance && apiKey.Group.Platform != service.PlatformV6KSeedance && apiKey.Group.Platform != service.PlatformMaiTokenSeedance && apiKey.Group.Platform != service.PlatformOPONE && apiKey.Group.Platform != service.PlatformSeedanceHub) {
+		(apiKey.Group.Platform != service.PlatformCTMOSeedance && apiKey.Group.Platform != service.PlatformXingAPISeedance && apiKey.Group.Platform != service.PlatformJijiuSeedance && apiKey.Group.Platform != service.PlatformMiaowuSeedance && apiKey.Group.Platform != service.PlatformPaisioSeedance && apiKey.Group.Platform != service.PlatformApophisSeedance && apiKey.Group.Platform != service.PlatformXSNSeedance && apiKey.Group.Platform != service.PlatformFengyueSeedance && apiKey.Group.Platform != service.PlatformHongpeiSeedance && apiKey.Group.Platform != service.PlatformVshiSeedance && apiKey.Group.Platform != service.PlatformHuahuoSeedance && apiKey.Group.Platform != service.PlatformZexiSeedance && apiKey.Group.Platform != service.PlatformXMSeedance && apiKey.Group.Platform != service.PlatformNaiwaSeedance && apiKey.Group.Platform != service.PlatformV6KSeedance && apiKey.Group.Platform != service.PlatformFoxSeedance && apiKey.Group.Platform != service.PlatformShuikuleSeedance && apiKey.Group.Platform != service.PlatformEvenSeedance && apiKey.Group.Platform != service.PlatformDramaSeedance && apiKey.Group.Platform != service.PlatformMaiTokenSeedance && apiKey.Group.Platform != service.PlatformOPONE && apiKey.Group.Platform != service.PlatformSeedanceHub) {
 		h.errorResponse(c, http.StatusNotFound, "not_found_error", "Video content is not supported for this platform")
 		return
 	}
@@ -56,7 +56,7 @@ func (h *OpenAIGatewayHandler) PPVideoContent(c *gin.Context) {
 	// A task records the platform of the account that ran it, so a Seedance aggregate group
 	// serves the tasks of every member platform.
 	if err != nil || task == nil || !service.PPVideoGroupServesPlatform(apiKey.Group.Platform, task.Platform) ||
-		(task.Platform != service.PlatformCTMOSeedance && task.Platform != service.PlatformXingAPISeedance && task.Platform != service.PlatformJijiuSeedance && task.Platform != service.PlatformMiaowuSeedance && task.Platform != service.PlatformPaisioSeedance && task.Platform != service.PlatformApophisSeedance && task.Platform != service.PlatformXSNSeedance && task.Platform != service.PlatformFengyueSeedance && task.Platform != service.PlatformHongpeiSeedance && task.Platform != service.PlatformVshiSeedance && task.Platform != service.PlatformHuahuoSeedance && task.Platform != service.PlatformZexiSeedance && task.Platform != service.PlatformXMSeedance && task.Platform != service.PlatformNaiwaSeedance && task.Platform != service.PlatformV6KSeedance && task.Platform != service.PlatformMaiTokenSeedance && task.Platform != service.PlatformOPONE) {
+		(task.Platform != service.PlatformCTMOSeedance && task.Platform != service.PlatformXingAPISeedance && task.Platform != service.PlatformJijiuSeedance && task.Platform != service.PlatformMiaowuSeedance && task.Platform != service.PlatformPaisioSeedance && task.Platform != service.PlatformApophisSeedance && task.Platform != service.PlatformXSNSeedance && task.Platform != service.PlatformFengyueSeedance && task.Platform != service.PlatformHongpeiSeedance && task.Platform != service.PlatformVshiSeedance && task.Platform != service.PlatformHuahuoSeedance && task.Platform != service.PlatformZexiSeedance && task.Platform != service.PlatformXMSeedance && task.Platform != service.PlatformNaiwaSeedance && task.Platform != service.PlatformV6KSeedance && task.Platform != service.PlatformFoxSeedance && task.Platform != service.PlatformShuikuleSeedance && task.Platform != service.PlatformEvenSeedance && task.Platform != service.PlatformDramaSeedance && task.Platform != service.PlatformMaiTokenSeedance && task.Platform != service.PlatformOPONE) {
 		h.errorResponse(c, http.StatusNotFound, "not_found_error", "Video request not found")
 		return
 	}
@@ -343,6 +343,11 @@ func (h *OpenAIGatewayHandler) handlePPVideo(c *gin.Context, operation service.P
 	// request's own, or that line's default). A routed request is priced on it, so that a target
 	// with another default resolution cannot move the request into a different price tier.
 	var routedSourceResolution string
+	// routedSourceDuration* is the length the client asked for. A route to a line whose minimum is
+	// longer lengthens the request that is sent (see PPVideoRoutedRequest.PaddedToSeconds), but the
+	// client is priced and billed for the length it asked for.
+	var routedSourceDurationSeconds int
+	var routedSourceDurationMilliseconds int64
 	// An ordinary group of a Seedance platform (no hubLine) is billed and recorded as the request
 	// the platform itself would have run: its platform, prepared body and public model name.
 	var routedSourcePlatform, routedSourceModel string
@@ -494,7 +499,15 @@ func (h *OpenAIGatewayHandler) handlePPVideo(c *gin.Context, operation service.P
 			// The request was validated and hashed above as a request for the line the client asked
 			// for. If the group routes that line to another one, the request is handed to the
 			// target line's platform from here on.
-			if routed := h.routePPVideoSubmission(c, reqLog, apiKey.GroupID, *routeLine, operation, originalBody, isPPVideoUnifiedRequest(c)); routed != nil {
+			//
+			// A route can be limited to short requests, so the length the request states is read from
+			// the request as it was prepared for the line the client asked for (the reading its price
+			// is based on). auto / missing / unreadable is 0 and is never within a limit.
+			var routeDurationMilliseconds int64
+			if routeMeta := service.PPVideoBillingMetadataFromRequest(requestPlatform, body); routeMeta.ValidationError == nil {
+				routeDurationMilliseconds = routeMeta.RequestedDurationMilliseconds
+			}
+			if routed := h.routePPVideoSubmission(c, reqLog, apiKey.GroupID, *routeLine, operation, originalBody, isPPVideoUnifiedRequest(c), routeDurationMilliseconds); routed != nil {
 				sourcePlatform, sourcePipelineBody, sourceBody, sourcePublic, sourceSubmission :=
 					requestPlatform, pipelineSourceBody, body, publicRequest, submission
 				revertRoute = func() {
@@ -502,7 +515,10 @@ func (h *OpenAIGatewayHandler) handlePPVideo(c *gin.Context, operation service.P
 						sourcePlatform, sourcePipelineBody, sourceBody, sourcePublic, sourceSubmission
 				}
 				routedSubmission = routed
-				routedSourceResolution = service.PPVideoBillingMetadataFromRequest(sourcePlatform, sourceBody).VideoResolution
+				routedSourceMeta := service.PPVideoBillingMetadataFromRequest(sourcePlatform, sourceBody)
+				routedSourceResolution = routedSourceMeta.VideoResolution
+				routedSourceDurationSeconds = routedSourceMeta.RequestedDurationSeconds
+				routedSourceDurationMilliseconds = routedSourceMeta.RequestedDurationMilliseconds
 				if hubLine == nil {
 					routedSourcePlatform, routedSourceBody, routedSourceModel = sourcePlatform, sourceBody, sourcePublic.Model
 				}
@@ -622,6 +638,9 @@ func (h *OpenAIGatewayHandler) handlePPVideo(c *gin.Context, operation service.P
 			zap.String("target", routedSubmission.Line.Name),
 			zap.Int64("account_id", account.ID),
 			zap.String("account_platform", account.Platform),
+			zap.Int("padded_from_seconds", routedSubmission.PaddedFromSeconds),
+			zap.Int("padded_to_seconds", routedSubmission.PaddedToSeconds),
+			zap.Int64("source_duration_ms", routedSourceDurationMilliseconds),
 		)
 	}
 
@@ -650,6 +669,11 @@ func (h *OpenAIGatewayHandler) handlePPVideo(c *gin.Context, operation service.P
 			return
 		}
 		meta := service.PPVideoBillingMetadataFromRequest(account.Platform, body)
+		if hubLine == nil && account.Platform == service.PlatformFoxSeedance && publicRequest.Model != "" {
+			// The prepared request carries the upstream id, which the per-request model and its
+			// per-second variant share; the price is configured under the public name the client asked for.
+			meta.Model = publicRequest.Model
+		}
 		if hubLine == nil && routedSubmission != nil && routedSourceBody != nil {
 			// An ordinary group's channel prices its own platform's models. A routed request is run
 			// by another platform, but billed as the request the group's platform would have run:
@@ -670,6 +694,12 @@ func (h *OpenAIGatewayHandler) handlePPVideo(c *gin.Context, operation service.P
 			meta.HubLineRouted = routedSubmission != nil
 			if routedSubmission != nil && routedSourceResolution != "" {
 				meta.VideoResolution = routedSourceResolution
+			}
+			if routedSubmission != nil && routedSubmission.PaddedToSeconds > 0 && routedSourceDurationMilliseconds > 0 {
+				// The request that was sent is longer than the one the client made; price it as the
+				// client's.
+				meta.RequestedDurationSeconds = routedSourceDurationSeconds
+				meta.RequestedDurationMilliseconds = routedSourceDurationMilliseconds
 			}
 		}
 		cost, costErr := h.gatewayService.CalculatePPVideoCost(c.Request.Context(), apiKey, apiKey.User, account, meta)
@@ -729,6 +759,10 @@ func (h *OpenAIGatewayHandler) handlePPVideo(c *gin.Context, operation service.P
 		if promptErr := h.gatewayService.RecordPPVideoTaskPrompt(c.Request.Context(), task.LocalTaskID, originalBody); promptErr != nil {
 			reqLog.Warn("pp_video.record_prompt_failed", zap.String("local_task_id", task.LocalTaskID), zap.Error(promptErr))
 		}
+		// 参考素材链接同理：只用于管理端任务详情展示，失败不影响提交。
+		if assetErr := h.gatewayService.RecordPPVideoTaskReferenceAssets(c.Request.Context(), task.LocalTaskID, originalBody); assetErr != nil {
+			reqLog.Warn("pp_video.record_reference_assets_failed", zap.String("local_task_id", task.LocalTaskID), zap.Error(assetErr))
+		}
 		if billingStatus == service.PPVideoBillingStatusHeld {
 			if err := h.gatewayService.ReservePPVideoBalanceHold(c.Request.Context(), task, payloadHash); err != nil {
 				_ = h.gatewayService.MarkPPVideoTaskSubmitFailed(c.Request.Context(), task.LocalTaskID, "hold_failed", err.Error())
@@ -768,7 +802,7 @@ func (h *OpenAIGatewayHandler) handlePPVideo(c *gin.Context, operation service.P
 		if !service.IsResponseCommitted(c) {
 			var upstreamErr *service.PPVideoUpstreamError
 			if errors.As(err, &upstreamErr) && upstreamErr.StatusCode >= http.StatusBadRequest && upstreamErr.StatusCode < http.StatusInternalServerError {
-				message := strings.TrimSpace(service.ExtractUpstreamErrorMessage(upstreamErr.ResponseBody))
+				message := service.PPVideoUpstreamErrorMessage(upstreamErr.ResponseBody)
 				if message == "" {
 					message = "Upstream rejected the video request"
 				}

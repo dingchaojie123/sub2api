@@ -129,6 +129,23 @@ type OrganizationFundRecord struct {
 	CreatedAt     time.Time `json:"created_at"`
 }
 
+// AdminUserOrganization 后台「用户管理 → 查看团队」的一行：某个用户所属的一个团队。
+// 与用户侧的 Organization 不同：不过滤成员 / 团队状态（后台需要看到已停用、已退出的记录），
+// 余额口径与团队空间页一致（display_balance 为展示额度）。
+type AdminUserOrganization struct {
+	OrganizationID       int64     `json:"organization_id"`
+	Name                 string    `json:"name"`
+	OwnerUserID          int64     `json:"owner_user_id"`
+	Role                 string    `json:"role"`
+	MemberStatus         string    `json:"member_status"`
+	OrganizationStatus   string    `json:"organization_status"`
+	DisplayBalance       float64   `json:"display_balance"`
+	FrozenDisplayBalance float64   `json:"frozen_display_balance"`
+	SeatLimit            int       `json:"seat_limit"`
+	SeatUsed             int       `json:"seat_used"`
+	JoinedAt             time.Time `json:"joined_at"`
+}
+
 type OrganizationAuditLog struct {
 	ID          int64          `json:"id"`
 	ActorUserID int64          `json:"actor_user_id"`
@@ -205,6 +222,8 @@ type OrganizationRepository interface {
 	UsageReport(ctx context.Context, organizationID, actorUserID int64, start, end time.Time) (*OrganizationUsageReport, error)
 	ListAuditLogs(ctx context.Context, organizationID, actorUserID int64, limit int) ([]OrganizationAuditLog, error)
 	ListFundRecords(ctx context.Context, organizationID, actorUserID int64, limit, offset int) ([]OrganizationFundRecord, int64, error)
+	// ListOrganizationsOfUserForAdmin 后台查看某用户所属的全部团队（含非 active 的成员 / 团队记录），只读。
+	ListOrganizationsOfUserForAdmin(ctx context.Context, userID int64) ([]AdminUserOrganization, error)
 }
 
 type OrganizationService struct {
@@ -244,6 +263,11 @@ func (s *OrganizationService) Create(ctx context.Context, userID int64, in Creat
 
 func (s *OrganizationService) List(ctx context.Context, userID int64) ([]Organization, error) {
 	return s.repo.ListForUser(ctx, userID)
+}
+
+// ListForAdmin 后台查看某用户所属的团队及各团队余额；调用方（admin 路由）已做管理员鉴权。
+func (s *OrganizationService) ListForAdmin(ctx context.Context, userID int64) ([]AdminUserOrganization, error) {
+	return s.repo.ListOrganizationsOfUserForAdmin(ctx, userID)
 }
 
 func (s *OrganizationService) Delete(ctx context.Context, organizationID, userID int64) ([]string, error) {

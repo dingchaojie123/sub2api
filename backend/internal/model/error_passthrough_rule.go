@@ -62,6 +62,11 @@ const (
 	PlatformXMSeedance         = "xm-seedance"
 	PlatformNaiwaSeedance      = "naiwa-seedance"
 	PlatformV6KSeedance        = "v6k-seedance"
+	PlatformFoxSeedance        = "fox-seedance"
+	PlatformShuikuleSeedance   = "shuikule-seedance"
+	PlatformJYYSeedance        = "jyy-seedance"
+	PlatformEvenSeedance       = "even-seedance"
+	PlatformDramaSeedance      = "drama-seedance"
 	PlatformMaiTokenSeedance   = "mai-token-seedance"
 	PlatformSeedanceHub        = "seedance-hub"
 	PlatformGuangying          = "guangying"
@@ -111,6 +116,11 @@ func AllPlatforms() []string {
 		PlatformXMSeedance,
 		PlatformNaiwaSeedance,
 		PlatformV6KSeedance,
+		PlatformFoxSeedance,
+		PlatformShuikuleSeedance,
+		PlatformJYYSeedance,
+		PlatformEvenSeedance,
+		PlatformDramaSeedance,
 		PlatformMaiTokenSeedance,
 		PlatformSeedanceHub,
 		PlatformGuangying,

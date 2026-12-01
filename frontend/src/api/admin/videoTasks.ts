@@ -7,6 +7,17 @@ import { apiClient } from '../client'
 import { fetchVideoBlob, type VideoTask, type VideoTaskStatus } from '../videoTasks'
 import type { PaginatedResponse } from '@/types'
 
+/** A reference asset (image / video / audio) the customer submitted with the task. */
+export interface AdminVideoTaskAsset {
+  type: 'image' | 'video' | 'audio'
+  /** first_frame / last_frame / reference ...; empty when the request did not say. */
+  role?: string
+  /** Name the customer gave it (referenced as @name in the prompt). */
+  name?: string
+  /** Always an http(s) link. */
+  url: string
+}
+
 /** A customer's video task: the user-facing view plus ownership and upstream routing info. */
 export interface AdminVideoTask extends VideoTask {
   /** Upstream task id; empty until the upstream accepted the task. */
@@ -21,6 +32,8 @@ export interface AdminVideoTask extends VideoTask {
   account_name: string
   group_id: number | null
   group_name: string
+  /** Empty for tasks submitted before assets were recorded, or without any asset. */
+  reference_assets?: AdminVideoTaskAsset[]
 }
 
 export interface AdminVideoTaskListParams {

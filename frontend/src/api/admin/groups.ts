@@ -414,6 +414,10 @@ export interface GroupLineRouteCandidate {
   line_name: string
   platform: string
   accounts: number
+  /** Seconds the target accepts; a request outside it is served by the original line. */
+  duration?: { min: number; max: number; values?: number[] }
+  /** Resolutions the target accepts. */
+  resolutions?: string[]
 }
 
 /** One line of a Seedance aggregate group with its route. */
@@ -429,6 +433,12 @@ export interface GroupLineRoute {
   target_line_name: string
   /** Schedulable accounts of the group that serve the current target. */
   target_accounts: number
+  /** Line that serves the short requests (those of at most max_duration_seconds); '' = no short rule. */
+  short_target_line_name: string
+  /** Schedulable accounts of the group that serve the short target. */
+  short_target_accounts: number
+  /** Length limit of the short rule in seconds; 0 = no short rule. */
+  max_duration_seconds: number
   candidates: GroupLineRouteCandidate[]
 }
 
@@ -443,17 +453,26 @@ export async function getGroupLineRoutes(id: number): Promise<GroupLineRoute[]> 
 }
 
 /**
- * Point a line of the group at another line; an empty target removes the route.
+ * Set the route of a line: `targetLineName` ("line 1") serves every request except the short ones
+ * ('' = the line itself); `shortTargetLineName` ("line 2") serves the requests of at most
+ * `maxDurationSeconds` (1-600), '' = no short rule. Both empty removes the route.
  * Returns the refreshed list of lines.
  */
 export async function setGroupLineRoute(
   id: number,
   lineName: string,
-  targetLineName: string
+  targetLineName: string,
+  shortTargetLineName = '',
+  maxDurationSeconds = 0
 ): Promise<GroupLineRoute[]> {
   const { data } = await apiClient.put<{ group_id: number; lines: GroupLineRoute[] }>(
     `/admin/groups/${id}/line-routes`,
-    { line_name: lineName, target_line_name: targetLineName }
+    {
+      line_name: lineName,
+      target_line_name: targetLineName,
+      short_target_line_name: shortTargetLineName,
+      max_duration_seconds: maxDurationSeconds
+    }
   )
   return data.lines || []
 }

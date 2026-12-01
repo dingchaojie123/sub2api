@@ -52,6 +52,22 @@ func writeOrganizationError(c *gin.Context, err error) {
 	response.ErrorFrom(c, err)
 }
 
+// AdminListUserOrganizations 后台：查看某用户所属的团队及各团队的可用 / 冻结额度（只读）。
+// GET /api/v1/admin/users/:id/organizations
+func (h *OrganizationHandler) AdminListUserOrganizations(c *gin.Context) {
+	userID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil || userID <= 0 {
+		response.BadRequest(c, "Invalid user ID")
+		return
+	}
+	items, err := h.organizations.ListForAdmin(c.Request.Context(), userID)
+	if err != nil {
+		writeOrganizationError(c, err)
+		return
+	}
+	response.Success(c, items)
+}
+
 func (h *OrganizationHandler) List(c *gin.Context) {
 	if strings.TrimSpace(c.Query("organization_id")) != "" {
 		h.Get(c)

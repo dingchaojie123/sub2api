@@ -74,6 +74,16 @@ func (s *OpenAIGatewayService) calculateCTMOSeedanceCost(
 		platformLabel = "Naiwa Seedance"
 	} else if meta.Platform == PlatformV6KSeedance {
 		platformLabel = "V6K Seedance"
+	} else if meta.Platform == PlatformFoxSeedance {
+		platformLabel = "Fox Seedance"
+	} else if meta.Platform == PlatformShuikuleSeedance {
+		platformLabel = "Shuikule Seedance"
+	} else if meta.Platform == PlatformJYYSeedance {
+		platformLabel = "JYY Seedance"
+	} else if meta.Platform == PlatformEvenSeedance {
+		platformLabel = "Even Seedance"
+	} else if meta.Platform == PlatformDramaSeedance {
+		platformLabel = "Drama Seedance"
 	} else if meta.Platform == PlatformMaiTokenSeedance {
 		platformLabel = "Mai Token Seedance"
 	} else if meta.Platform == PlatformKyyWan {
@@ -98,6 +108,7 @@ func (s *OpenAIGatewayService) calculateCTMOSeedanceCost(
 
 	pricingPlatform := meta.Platform
 	pricingModel := strings.TrimSpace(meta.Model)
+	var hubLegacyNames []string
 	if isHub {
 		// The prepared request carries the platform's own (or upstream) name of the model;
 		// the price is configured under the line's public name.
@@ -109,7 +120,8 @@ func (s *OpenAIGatewayService) calculateCTMOSeedanceCost(
 		}
 		pricingPlatform = PlatformSeedanceHub
 		pricingModel = line.Name
-	} else if meta.Platform == PlatformCTMOSeedance || meta.Platform == PlatformMaiTokenSeedance || meta.Platform == PlatformJijiuSeedance || meta.Platform == PlatformHongpeiSeedance || meta.Platform == PlatformVshiSeedance || meta.Platform == PlatformHuahuoSeedance || meta.Platform == PlatformXMSeedance || meta.Platform == PlatformNaiwaSeedance || meta.Platform == PlatformV6KSeedance {
+		hubLegacyNames = line.LegacyNames
+	} else if meta.Platform == PlatformCTMOSeedance || meta.Platform == PlatformMaiTokenSeedance || meta.Platform == PlatformJijiuSeedance || meta.Platform == PlatformHongpeiSeedance || meta.Platform == PlatformVshiSeedance || meta.Platform == PlatformHuahuoSeedance || meta.Platform == PlatformXMSeedance || meta.Platform == PlatformNaiwaSeedance || meta.Platform == PlatformV6KSeedance || meta.Platform == PlatformFoxSeedance || meta.Platform == PlatformShuikuleSeedance || meta.Platform == PlatformJYYSeedance || meta.Platform == PlatformEvenSeedance || meta.Platform == PlatformDramaSeedance {
 		// The prepared request carries the upstream name; prices are looked up under the
 		// public name first, and the alias fallback below still finds upstream-name prices.
 		pricingModel = PPVideoPublicModelName(meta.Platform, pricingModel)
@@ -127,7 +139,7 @@ func (s *OpenAIGatewayService) calculateCTMOSeedanceCost(
 		}
 		return false
 	}
-	if !isHub && (meta.Platform == PlatformCTMOSeedance || meta.Platform == PlatformGuangying || meta.Platform == PlatformMaiTokenSeedance || meta.Platform == PlatformJijiuSeedance || meta.Platform == PlatformHongpeiSeedance || meta.Platform == PlatformVshiSeedance || meta.Platform == PlatformHuahuoSeedance || meta.Platform == PlatformXMSeedance || meta.Platform == PlatformNaiwaSeedance || meta.Platform == PlatformV6KSeedance) && !pricingMatchesExactly(p, pricingModel) {
+	if !isHub && (meta.Platform == PlatformCTMOSeedance || meta.Platform == PlatformGuangying || meta.Platform == PlatformMaiTokenSeedance || meta.Platform == PlatformJijiuSeedance || meta.Platform == PlatformHongpeiSeedance || meta.Platform == PlatformVshiSeedance || meta.Platform == PlatformHuahuoSeedance || meta.Platform == PlatformXMSeedance || meta.Platform == PlatformNaiwaSeedance || meta.Platform == PlatformV6KSeedance || meta.Platform == PlatformFoxSeedance || meta.Platform == PlatformShuikuleSeedance || meta.Platform == PlatformJYYSeedance || meta.Platform == PlatformEvenSeedance || meta.Platform == PlatformDramaSeedance) && !pricingMatchesExactly(p, pricingModel) {
 		for _, alias := range ppVideoPricingModelAliases(meta.Platform, pricingModel) {
 			if strings.EqualFold(alias, pricingModel) {
 				continue
@@ -136,6 +148,18 @@ func (s *OpenAIGatewayService) calculateCTMOSeedanceCost(
 			if pricingMatchesExactly(candidate, alias) {
 				p = candidate
 				pricingModel = alias
+				break
+			}
+		}
+	}
+	if isHub && !pricingMatchesExactly(p, pricingModel) {
+		// A line that was renamed keeps the price saved under its earlier name until the operator
+		// saves it under the new one.
+		for _, legacy := range hubLegacyNames {
+			candidate := s.resolver.Resolve(ctx, PricingInput{Model: legacy, GroupID: key.GroupID}).channelPricing
+			if pricingMatchesExactly(candidate, legacy) {
+				p = candidate
+				pricingModel = legacy
 				break
 			}
 		}
@@ -201,7 +225,7 @@ func ppVideoChannelPriceForMetadata(pricing *ChannelModelPricing, meta PPVideoBi
 	// Models with a choice of resolution are priced per resolution tier (labels 480p / 720p /
 	// 1080p); a model without a matching tier uses the default price. Lines of the Seedance
 	// aggregate group are priced the same way.
-	if meta.Platform == PlatformOPONE || meta.Platform == PlatformKyyWan || meta.Platform == PlatformJijiuSeedance || meta.Platform == PlatformMiaowuSeedance || meta.Platform == PlatformPaisioSeedance || meta.Platform == PlatformApophisSeedance || meta.Platform == PlatformXSNSeedance || meta.Platform == PlatformFengyueSeedance || meta.Platform == PlatformHongpeiSeedance || meta.Platform == PlatformVshiSeedance || meta.Platform == PlatformHuahuoSeedance || meta.Platform == PlatformZexiSeedance || meta.Platform == PlatformXMSeedance || meta.Platform == PlatformNaiwaSeedance || meta.Platform == PlatformV6KSeedance || pricing.Platform == PlatformSeedanceHub {
+	if meta.Platform == PlatformOPONE || meta.Platform == PlatformKyyWan || meta.Platform == PlatformMaiTokenSeedance || meta.Platform == PlatformJijiuSeedance || meta.Platform == PlatformMiaowuSeedance || meta.Platform == PlatformPaisioSeedance || meta.Platform == PlatformApophisSeedance || meta.Platform == PlatformXSNSeedance || meta.Platform == PlatformFengyueSeedance || meta.Platform == PlatformHongpeiSeedance || meta.Platform == PlatformVshiSeedance || meta.Platform == PlatformHuahuoSeedance || meta.Platform == PlatformZexiSeedance || meta.Platform == PlatformXMSeedance || meta.Platform == PlatformNaiwaSeedance || meta.Platform == PlatformV6KSeedance || meta.Platform == PlatformFoxSeedance || meta.Platform == PlatformShuikuleSeedance || meta.Platform == PlatformJYYSeedance || meta.Platform == PlatformEvenSeedance || meta.Platform == PlatformDramaSeedance || pricing.Platform == PlatformSeedanceHub {
 		if tier := pricing.GetTierByLabel(meta.VideoResolution); tier != nil {
 			return tier.PerRequestPrice
 		}
@@ -363,7 +387,7 @@ func (s *OpenAIGatewayService) CalculatePPVideoCost(
 	var err error
 	if meta.Platform == Platform88APIVideo {
 		quote, err = s.calculate88APIVideoCost(ctx, meta, billingAPIKey)
-	} else if meta.Platform == PlatformCTMOSeedance || meta.Platform == PlatformKyyWan || meta.Platform == PlatformXingAPISeedance || meta.Platform == PlatformJijiuSeedance || meta.Platform == PlatformMiaowuSeedance || meta.Platform == PlatformPaisioSeedance || meta.Platform == PlatformApophisSeedance || meta.Platform == PlatformXSNSeedance || meta.Platform == PlatformFengyueSeedance || meta.Platform == PlatformHongpeiSeedance || meta.Platform == PlatformVshiSeedance || meta.Platform == PlatformHuahuoSeedance || meta.Platform == PlatformZexiSeedance || meta.Platform == PlatformXMSeedance || meta.Platform == PlatformNaiwaSeedance || meta.Platform == PlatformV6KSeedance || meta.Platform == PlatformMaiTokenSeedance || meta.Platform == PlatformSeedanceHub || meta.Platform == PlatformGuangying || meta.Platform == PlatformOPONE {
+	} else if meta.Platform == PlatformCTMOSeedance || meta.Platform == PlatformKyyWan || meta.Platform == PlatformXingAPISeedance || meta.Platform == PlatformJijiuSeedance || meta.Platform == PlatformMiaowuSeedance || meta.Platform == PlatformPaisioSeedance || meta.Platform == PlatformApophisSeedance || meta.Platform == PlatformXSNSeedance || meta.Platform == PlatformFengyueSeedance || meta.Platform == PlatformHongpeiSeedance || meta.Platform == PlatformVshiSeedance || meta.Platform == PlatformHuahuoSeedance || meta.Platform == PlatformZexiSeedance || meta.Platform == PlatformXMSeedance || meta.Platform == PlatformNaiwaSeedance || meta.Platform == PlatformV6KSeedance || meta.Platform == PlatformFoxSeedance || meta.Platform == PlatformShuikuleSeedance || meta.Platform == PlatformJYYSeedance || meta.Platform == PlatformEvenSeedance || meta.Platform == PlatformDramaSeedance || meta.Platform == PlatformMaiTokenSeedance || meta.Platform == PlatformSeedanceHub || meta.Platform == PlatformGuangying || meta.Platform == PlatformOPONE {
 		quote, err = s.calculateCTMOSeedanceCost(ctx, meta, billingAPIKey)
 	} else if meta.Platform == PlatformMiniMaxH3CompShare {
 		quote, err = s.calculateCompShareVideoCost(ctx, meta, billingAPIKey)

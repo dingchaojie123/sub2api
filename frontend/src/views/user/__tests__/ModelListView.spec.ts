@@ -101,6 +101,54 @@ describe('ModelListView', () => {
     ]))
   })
 
+  it('lists 喵呜 seedance-2.0-fast-slow / seedance-2.0-mini (2026-11-26) as 720P per-request models', () => {
+    for (const [name, amount] of [
+      ['Seedance2.0--720p--fast-slow--按次--W', '11'],
+      ['Seedance2.0--720p--mini--按次--W', '5'],
+    ]) {
+      const model = modelSquareCatalog.find((item) => item.name === name)
+
+      expect(model, name).toMatchObject({ category: 'video', billing: '按次' })
+      expect(model?.prices, name).toEqual([
+        expect.objectContaining({ label: '720P', amount, suffix: '积分 / 次' }),
+      ])
+      expect(model?.specs, name).toEqual(expect.arrayContaining([
+        { label: '时长', value: '4–15 秒' },
+        { label: '参考图片', value: '最多 9 张' },
+      ]))
+    }
+  })
+
+  it('lists 水窟 SK-sd2.5-u (2026-11-24) as a per-second 720p model at 1.2 credits', () => {
+    const model = modelSquareCatalog.find((item) => item.name === 'Seedance2.5--720p--SK--按秒--SKL')
+
+    expect(model).toMatchObject({ category: 'video', billing: '按秒' })
+    expect(model?.prices).toEqual([
+      expect.objectContaining({ label: '720P', amount: '1.2', suffix: '积分 / 秒' }),
+    ])
+    expect(model?.specs).toEqual(expect.arrayContaining([
+      { label: '时长', value: '5–30 秒' },
+      { label: '参考图片', value: '最多 30 张' },
+    ]))
+  })
+
+  it('lists 喵呜 seedance-2.5-tj (2026-11-30) as a per-request line: 480P 15 / 720P 19 credits', () => {
+    const model = modelSquareCatalog.find((item) => item.name === 'Seedance2.5--480p/720p--tj--按次--W')
+
+    expect(model).toMatchObject({ category: 'video', billing: '按次' })
+    expect(model?.prices.map((tier) => [tier.label, tier.amount, tier.suffix])).toEqual([
+      ['480P', '15', '积分 / 次'],
+      ['720P', '19', '积分 / 次'],
+    ])
+    expect(model?.specs).toEqual(expect.arrayContaining([
+      { label: '时长', value: '4–30 秒' },
+      { label: '分辨率', value: '480P / 720P，默认 720P' },
+      { label: '参考图片', value: '最多 30 张' },
+      { label: '参考视频', value: '最多 10 个' },
+      { label: '参考音频', value: '最多 10 个' },
+    ]))
+  })
+
   it('shows the lines of the 2026-11-17 operations sheet and hides the withdrawn ones', () => {
     const names = modelSquareCatalog.map((item) => item.name)
 
@@ -109,7 +157,6 @@ describe('ModelListView', () => {
       'Seedance2.0--480p/720p--fast--按次--W',
       'Seedance2.0--720p--fast-deal--按次--W',
       'Seedance2.5--720p--flash-tj--按次--W',
-      'Seedance2.5--480p/720p--tj--按次--W',
       'Seedance2.5--480p/720p--wx--按次--W',
       'Seedance2.0--720p--930--按次--Z',
       'Seedance2.0--720p--903--按次--Z',
@@ -180,6 +227,17 @@ describe('ModelListView', () => {
       ['Seedance2.5--720p--活动--按次--V6K', '19', ['30', '10', '10'], '4–30 秒'],
       // 2026-11-24: XM SD2.5-X-满参支持人脸
       ['Seedance2.5--720p--X满参--按次--XM', '19', ['30', '10', '10'], '5–30 秒'],
+      // 2026-11-24: 狐AI (FOX) sd-2.5-满血 / sd-2.0-满血 / seedance2.5-flash
+      ['Seedance2.5--480p/720p--满血--按次--FOX', '19', ['30', '10', '10'], '5–30 秒'],
+      ['Seedance2.0--480p/720p--满血--按次--FOX', '11', ['9', '3', '3'], '5–15 秒'],
+      ['Seedance2.5--480p/720p--flash--按次--FOX', '15', ['10', '5', '5'], '5–30 秒'],
+      // 2026-11-24: 水窟 BD Seedance2.5 (the SK line is per second and has no card)
+      ['Seedance2.5--720p--BD--按次--SKL', '19', ['30', '10', '10'], '5–30 秒'],
+      // 2026-11-25: JYY 全能2.0 fast / mini at 480p and 720p
+      ['Seedance2.0--480p--全能fast--按次--JYY', '5', ['9', '3', '3'], '4–15 秒'],
+      ['Seedance2.0--720p--全能fast--按次--JYY', '11', ['9', '3', '3'], '4–15 秒'],
+      ['Seedance2.0--480p--全能mini--按次--JYY', '3', ['9', '3', '3'], '4–15 秒'],
+      ['Seedance2.0--720p--全能mini--按次--JYY', '5', ['9', '3', '3'], '4–15 秒'],
     ]
     const refValue = (item: (typeof modelSquareCatalog)[number], label: string) =>
       item.specs.find((row) => row.label === label)?.value ?? ''
@@ -195,6 +253,86 @@ describe('ModelListView', () => {
       expect(refValue(item!, '参考音频'), name).toContain(audios)
       expect(refValue(item!, '聚合分组中的名称'), name).toBe(name)
     }
+  })
+
+  it('lists the Even lines added on 2026-11-26 with the operator per-second prices', () => {
+    const table: Array<[string, string[][], string]> = [
+      ['Seedance2.0--480p/720p/1080p--满血--按秒--EV', [['480P', '0.7'], ['720P', '1.5'], ['1080P', '3.6']], '480P / 720P / 1080P（需指定）'],
+      ['Seedance2.0--480p/720p--fast--按秒--EV', [['480P', '0.6'], ['720P', '1.2']], '480P / 720P（需指定）'],
+      ['Seedance2.0--480p/720p--mini--按秒--EV', [['480P', '0.4'], ['720P', '0.8']], '480P / 720P（需指定）'],
+      ['Seedance2.5--480p/720p/1080p--满血--按秒--EV', [['480P', '1'], ['720P', '2.2'], ['1080P', '5.5']], '480P / 720P / 1080P（需指定）'],
+    ]
+    for (const [name, tiers, resolution] of table) {
+      const item = modelSquareCatalog.find((card) => card.name === name)
+      expect(item, name).toBeDefined()
+      expect(item?.billing, name).toBe('按秒')
+      expect(item?.prices.map((tier) => [tier.label, tier.amount]), name).toEqual(tiers)
+      expect(item?.prices.every((tier) => tier.suffix === '积分 / 秒'), name).toBe(true)
+      const value = (label: string) => item!.specs.find((row) => row.label === label)?.value ?? ''
+      expect(value('时长'), name).toBe('4–30 秒')
+      expect(value('分辨率'), name).toBe(resolution)
+      expect(value('参考图片'), name).toContain('30')
+      expect(value('参考视频'), name).toContain('10')
+      expect(value('参考音频'), name).toContain('10')
+      expect(value('聚合分组中的名称'), name).toBe(name)
+    }
+  })
+
+  it('lists the Drama lines added on 2026-11-27 with the operator per-second prices', () => {
+    const table: Array<[string, string[][], string]> = [
+      ['Seedance2.0--480p/720p/1080p/4k--满血--按秒--DR', [['480P', '0.4'], ['720P', '0.7'], ['1080P', '1.8'], ['4K', '4']], '480P / 720P / 1080P / 4K，默认 480P'],
+      ['Seedance2.0--480p/720p--fast--按秒--DR', [['480P', '0.4'], ['720P', '0.5']], '480P / 720P，默认 480P'],
+      ['Seedance2.0--480p/720p--mini--按秒--DR', [['480P', '0.3'], ['720P', '0.4']], '480P / 720P，默认 480P'],
+    ]
+    for (const [name, tiers, resolution] of table) {
+      const item = modelSquareCatalog.find((card) => card.name === name)
+      expect(item, name).toBeDefined()
+      expect(item?.billing, name).toBe('按秒')
+      expect(item?.prices.map((tier) => [tier.label, tier.amount]), name).toEqual(tiers)
+      expect(item?.prices.every((tier) => tier.suffix === '积分 / 秒'), name).toBe(true)
+      const value = (label: string) => item!.specs.find((row) => row.label === label)?.value ?? ''
+      expect(value('时长'), name).toBe('5–15 秒')
+      expect(value('分辨率'), name).toBe(resolution)
+      expect(value('参考图片'), name).toContain('9')
+      expect(value('参考视频'), name).toContain('3')
+      expect(value('参考音频'), name).toContain('3')
+      expect(value('画面比例'), name).toBe('16:9 / 9:16 / 1:1 / 4:3 / 3:4')
+      expect(value('聚合分组中的名称'), name).toBe(name)
+    }
+    // Only the full model has the combined limit of 12 references.
+    const full = modelSquareCatalog.find((card) => card.name === 'Seedance2.0--480p/720p/1080p/4k--满血--按秒--DR')
+    expect(full?.specs.find((row) => row.label === '素材合计上限')?.value).toContain('12')
+    const fast = modelSquareCatalog.find((card) => card.name === 'Seedance2.0--480p/720p--fast--按秒--DR')
+    expect(fast?.specs.some((row) => row.label === '素材合计上限')).toBe(false)
+  })
+
+  it('lists the Mai Token lines added on 2026-11-30 with the operator per-second prices', () => {
+    const table: Array<[string, string[][], string, string, string[]]> = [
+      ['Seedance2.0--480p/720p--fast--按秒--M', [['480P', '0.4'], ['720P', '0.5']], '480P / 720P，默认 480P', '5–15 秒', ['9', '3', '3']],
+      ['Seedance2.0--480p/720p--mini--按秒--M', [['480P', '0.3'], ['720P', '0.4']], '480P / 720P，默认 480P', '5–15 秒', ['9', '3', '3']],
+      ['Seedance2.0--480p/720p/1080p/4k--按秒--M', [['480P', '0.4'], ['720P', '0.7'], ['1080P', '1.8'], ['4K', '4']], '480P / 720P / 1080P / 4K，默认 480P', '5–15 秒', ['9', '3', '3']],
+      ['Seedance2.5--480p/720p/1080p/4k--按秒--M', [['480P', '0.7'], ['720P', '1.2'], ['1080P', '3'], ['4K', '7']], '480P / 720P / 1080P / 4K，默认 480P', '5–30 秒', ['30', '10', '10']],
+      ['Seedance2.5--480p/720p--flash--按秒--M', [['480P', '0.5'], ['720P', '0.7']], '480P / 720P，默认 480P', '5–30 秒', ['30', '10', '10']],
+    ]
+    for (const [name, tiers, resolution, duration, refs] of table) {
+      const item = modelSquareCatalog.find((card) => card.name === name)
+      expect(item, name).toBeDefined()
+      expect(item?.billing, name).toBe('按秒')
+      expect(item?.prices.map((tier) => [tier.label, tier.amount]), name).toEqual(tiers)
+      expect(item?.prices.every((tier) => tier.suffix === '积分 / 秒'), name).toBe(true)
+      const value = (label: string) => item!.specs.find((row) => row.label === label)?.value ?? ''
+      expect(value('时长'), name).toBe(duration)
+      expect(value('分辨率'), name).toBe(resolution)
+      expect(value('参考图片'), name).toContain(refs[0])
+      expect(value('参考视频'), name).toContain(refs[1])
+      expect(value('参考音频'), name).toContain(refs[2])
+      expect(value('画面比例'), name).toBe('16:9 / 9:16 / 1:1 / 4:3 / 3:4')
+      expect(value('聚合分组中的名称'), name).toBe(name)
+      // The upstream id never reaches the page.
+      expect(JSON.stringify(item).toLowerCase(), name).not.toContain('sdj')
+    }
+    // The two Wan models of the same platform have no card.
+    expect(modelSquareCatalog.some((card) => /wan3\.0-video/i.test(card.name))).toBe(false)
   })
 
   it('lists the 红佩 s / nh / X lines added on 2026-11-21 with the operator prices', () => {

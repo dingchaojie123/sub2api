@@ -337,6 +337,57 @@
           >{{ selected.prompt || t('videoTasks.detail.noPrompt') }}</p>
         </div>
 
+        <div v-if="referenceAssets.length" data-testid="drawer-assets">
+          <p class="detail-label">
+            {{ t('admin.videoTasks.detail.assets') }}
+            <span class="tabular-nums">({{ referenceAssets.length }})</span>
+          </p>
+          <ul class="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <li
+              v-for="(asset, index) in referenceAssets"
+              :key="`${index}-${asset.url}`"
+              class="min-w-0"
+              data-testid="drawer-asset"
+            >
+              <a
+                :href="asset.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="group flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-gray-100 bg-gray-50 dark:border-dark-700 dark:bg-dark-900"
+                :title="t('admin.videoTasks.detail.assetOpen')"
+              >
+                <img
+                  v-if="asset.type === 'image' && !failedAssetUrls.has(asset.url)"
+                  :src="asset.url"
+                  :alt="asset.name || assetRoleLabel(asset.role) || 'asset'"
+                  class="h-full w-full object-cover transition-transform group-hover:scale-105"
+                  loading="lazy"
+                  referrerpolicy="no-referrer"
+                  data-testid="drawer-asset-img"
+                  @error="onAssetError(asset.url)"
+                />
+                <span
+                  v-else
+                  class="px-2 text-center text-xs text-gray-500 dark:text-gray-400"
+                  data-testid="drawer-asset-fallback"
+                >
+                  {{ asset.type === 'image' ? t('admin.videoTasks.detail.assetLoadFailed') : assetTypeLabel(asset.type) }}
+                </span>
+              </a>
+              <p
+                v-if="asset.name || asset.role"
+                class="mt-1 truncate text-xs text-gray-600 dark:text-gray-300"
+                :title="[asset.name, assetRoleLabel(asset.role)].filter(Boolean).join(' · ')"
+              >
+                <span v-if="asset.name">@{{ asset.name }}</span>
+                <span v-if="asset.name && asset.role"> · </span>
+                <span v-if="asset.role" class="text-gray-400">{{ assetRoleLabel(asset.role) }}</span>
+              </p>
+            </li>
+          </ul>
+          <p class="mt-2 text-xs text-gray-400">{{ t('admin.videoTasks.detail.assetsHint') }}</p>
+        </div>
+
         <div
           v-if="selected.status === 'failed'"
           class="rounded-xl border border-red-100 bg-red-50/70 p-4 dark:border-red-900/40 dark:bg-red-900/10"
@@ -495,6 +546,30 @@ function creditsText(value: number | null): string {
   return value === null ? '-' : `${formatCredits(value)} ${t('videoTasks.credits')}`
 }
 
+// ---------- 参考素材 ----------
+
+/** 加载失败的素材链接（按 URL 记，自动刷新替换 selected 对象后仍然有效）。 */
+const failedAssetUrls = reactive(new Set<string>())
+
+const referenceAssets = computed(() => selected.value?.reference_assets ?? [])
+
+function assetRoleLabel(role?: string): string {
+  if (!role) return ''
+  const key = `admin.videoTasks.detail.assetRole.${role}`
+  return te(key) ? t(key) : role
+}
+
+function assetTypeLabel(type: string): string {
+  if (type === 'video') return t('admin.videoTasks.detail.assetVideo')
+  if (type === 'audio') return t('admin.videoTasks.detail.assetAudio')
+  return ''
+}
+
+function onAssetError(url: string) {
+  failedAssetUrls.add(url)
+}
+
+
 // ---------- 列表加载 ----------
 
 let loadController: AbortController | null = null
@@ -610,12 +685,14 @@ function syncSelected() {
 
 function openDetail(task: AdminVideoTask) {
   player.reset()
+  failedAssetUrls.clear()
   selected.value = task
   if (task.can_play) void player.load(task.id)
 }
 
 function closeDetail() {
   player.reset()
+  failedAssetUrls.clear()
   selected.value = null
 }
 

@@ -35,6 +35,11 @@ export type Platform =
 	| 'xm-seedance'
 	| 'naiwa-seedance'
 	| 'v6k-seedance'
+	| 'fox-seedance'
+	| 'shuikule-seedance'
+	| 'jyy-seedance'
+	| 'even-seedance'
+	| 'drama-seedance'
   | 'guangying'
   | 'opone'
   | 'mai-token-seedance'
@@ -82,6 +87,11 @@ const BADGE: Record<Platform, string> = {
 	'xm-seedance': 'bg-sky-500/10 text-sky-700 border-sky-500/30 dark:text-sky-300',
 	'naiwa-seedance': 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30 dark:text-emerald-300',
 	'v6k-seedance': 'bg-indigo-500/10 text-indigo-700 border-indigo-500/30 dark:text-indigo-300',
+	'fox-seedance': 'bg-orange-500/10 text-orange-700 border-orange-500/30 dark:text-orange-300',
+	'shuikule-seedance': 'bg-green-500/10 text-green-700 border-green-500/30 dark:text-green-300',
+	'jyy-seedance': 'bg-purple-500/10 text-purple-700 border-purple-500/30 dark:text-purple-300',
+	'even-seedance': 'bg-rose-500/10 text-rose-700 border-rose-500/30 dark:text-rose-300',
+	'drama-seedance': 'bg-cyan-500/10 text-cyan-700 border-cyan-500/30 dark:text-cyan-300',
 	'kyy-wan': 'bg-indigo-500/10 text-indigo-700 border-indigo-500/30 dark:text-indigo-300',
   guangying: 'bg-rose-500/10 text-rose-700 border-rose-500/30 dark:text-rose-300',
   opone: 'bg-indigo-500/10 text-indigo-700 border-indigo-500/30 dark:text-indigo-300',
@@ -131,6 +141,11 @@ const BADGE_LIGHT: Record<Platform, string> = {
 	'xm-seedance': 'bg-sky-500/10 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
 	'naiwa-seedance': 'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
 	'v6k-seedance': 'bg-indigo-500/10 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300',
+	'fox-seedance': 'bg-orange-500/10 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
+	'shuikule-seedance': 'bg-green-500/10 text-green-700 dark:bg-green-500/10 dark:text-green-300',
+	'jyy-seedance': 'bg-purple-500/10 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300',
+	'even-seedance': 'bg-rose-500/10 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300',
+	'drama-seedance': 'bg-cyan-500/10 text-cyan-700 dark:bg-cyan-500/10 dark:text-cyan-300',
 	'kyy-wan': 'bg-indigo-500/10 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300',
   guangying: 'bg-rose-500/10 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300',
   opone: 'bg-indigo-500/10 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300',
@@ -179,6 +194,11 @@ const BORDER: Record<Platform, string> = {
 	'xm-seedance': 'border-sky-500/20 dark:border-sky-500/20',
 	'naiwa-seedance': 'border-emerald-500/20 dark:border-emerald-500/20',
 	'v6k-seedance': 'border-indigo-500/20 dark:border-indigo-500/20',
+	'fox-seedance': 'border-orange-500/20 dark:border-orange-500/20',
+	'shuikule-seedance': 'border-green-500/20 dark:border-green-500/20',
+	'jyy-seedance': 'border-purple-500/20 dark:border-purple-500/20',
+	'even-seedance': 'border-rose-500/20 dark:border-rose-500/20',
+	'drama-seedance': 'border-cyan-500/20 dark:border-cyan-500/20',
 	'kyy-wan': 'border-indigo-500/20 dark:border-indigo-500/20',
   guangying: 'border-rose-500/20 dark:border-rose-500/20',
   opone: 'border-indigo-500/20 dark:border-indigo-500/20',
@@ -228,6 +248,11 @@ const ACCENT_BAR: Record<Platform, string> = {
 	'xm-seedance': 'bg-gradient-to-r from-sky-400 to-sky-600',
 	'naiwa-seedance': 'bg-gradient-to-r from-emerald-400 to-emerald-600',
 	'v6k-seedance': 'bg-gradient-to-r from-indigo-400 to-indigo-600',
+	'fox-seedance': 'bg-gradient-to-r from-orange-400 to-orange-600',
+	'shuikule-seedance': 'bg-gradient-to-r from-green-400 to-green-600',
+	'jyy-seedance': 'bg-gradient-to-r from-purple-400 to-purple-600',
+	'even-seedance': 'bg-gradient-to-r from-rose-400 to-rose-600',
+	'drama-seedance': 'bg-gradient-to-r from-cyan-400 to-cyan-600',
 	'kyy-wan': 'bg-gradient-to-r from-indigo-400 to-indigo-600',
   guangying: 'bg-gradient-to-r from-rose-400 to-rose-600',
   opone: 'bg-gradient-to-r from-indigo-400 to-indigo-600',
@@ -277,6 +302,11 @@ const TEXT: Record<Platform, string> = {
 	'xm-seedance': 'text-sky-700 dark:text-sky-300',
 	'naiwa-seedance': 'text-emerald-700 dark:text-emerald-300',
 	'v6k-seedance': 'text-indigo-700 dark:text-indigo-300',
+	'fox-seedance': 'text-orange-700 dark:text-orange-300',
+	'shuikule-seedance': 'text-green-700 dark:text-green-300',
+	'jyy-seedance': 'text-purple-700 dark:text-purple-300',
+	'even-seedance': 'text-rose-700 dark:text-rose-300',
+	'drama-seedance': 'text-cyan-700 dark:text-cyan-300',
 	'kyy-wan': 'text-indigo-700 dark:text-indigo-300',
   guangying: 'text-rose-700 dark:text-rose-300',
   opone: 'text-indigo-700 dark:text-indigo-300',
@@ -326,6 +356,11 @@ const ICON: Record<Platform, string> = {
 	'xm-seedance': 'text-sky-500 dark:text-sky-300',
 	'naiwa-seedance': 'text-emerald-500 dark:text-emerald-300',
 	'v6k-seedance': 'text-indigo-500 dark:text-indigo-300',
+	'fox-seedance': 'text-orange-500 dark:text-orange-300',
+	'shuikule-seedance': 'text-green-500 dark:text-green-300',
+	'jyy-seedance': 'text-purple-500 dark:text-purple-300',
+	'even-seedance': 'text-rose-500 dark:text-rose-300',
+	'drama-seedance': 'text-cyan-500 dark:text-cyan-300',
 	'kyy-wan': 'text-indigo-500 dark:text-indigo-300',
   guangying: 'text-rose-500 dark:text-rose-300',
   opone: 'text-indigo-500 dark:text-indigo-300',
@@ -375,6 +410,11 @@ const BUTTON: Record<Platform, string> = {
 	'xm-seedance': 'bg-sky-600 text-white hover:bg-sky-700 active:bg-sky-800 dark:bg-sky-600/80 dark:hover:bg-sky-600',
 	'naiwa-seedance': 'bg-emerald-600 text-white hover:bg-emerald-700 active:bg-emerald-800 dark:bg-emerald-600/80 dark:hover:bg-emerald-600',
 	'v6k-seedance': 'bg-indigo-600 text-white hover:bg-indigo-700 active:bg-indigo-800 dark:bg-indigo-600/80 dark:hover:bg-indigo-600',
+	'fox-seedance': 'bg-orange-600 text-white hover:bg-orange-700 active:bg-orange-800 dark:bg-orange-600/80 dark:hover:bg-orange-600',
+	'shuikule-seedance': 'bg-green-600 text-white hover:bg-green-700 active:bg-green-800 dark:bg-green-600/80 dark:hover:bg-green-600',
+	'jyy-seedance': 'bg-purple-600 text-white hover:bg-purple-700 active:bg-purple-800 dark:bg-purple-600/80 dark:hover:bg-purple-600',
+	'even-seedance': 'bg-rose-600 text-white hover:bg-rose-700 active:bg-rose-800 dark:bg-rose-600/80 dark:hover:bg-rose-600',
+	'drama-seedance': 'bg-cyan-600 text-white hover:bg-cyan-700 active:bg-cyan-800 dark:bg-cyan-600/80 dark:hover:bg-cyan-600',
 	'kyy-wan': 'bg-indigo-600 text-white hover:bg-indigo-700 active:bg-indigo-800 dark:bg-indigo-600/80 dark:hover:bg-indigo-600',
   guangying: 'bg-rose-600 text-white hover:bg-rose-700 active:bg-rose-800 dark:bg-rose-600/80 dark:hover:bg-rose-600',
   opone: 'bg-indigo-600 text-white hover:bg-indigo-700 active:bg-indigo-800 dark:bg-indigo-600/80 dark:hover:bg-indigo-600',
@@ -424,6 +464,11 @@ const DISCOUNT: Record<Platform, string> = {
 	'xm-seedance': 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300',
 	'naiwa-seedance': 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
 	'v6k-seedance': 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
+	'fox-seedance': 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300',
+	'shuikule-seedance': 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
+	'jyy-seedance': 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
+	'even-seedance': 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300',
+	'drama-seedance': 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300',
 	'kyy-wan': 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
   guangying: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300',
   opone: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
@@ -473,6 +518,11 @@ const GRADIENT: Record<Platform, string> = {
 	'xm-seedance': 'from-sky-500 to-sky-600',
 	'naiwa-seedance': 'from-emerald-500 to-emerald-600',
 	'v6k-seedance': 'from-indigo-500 to-indigo-600',
+	'fox-seedance': 'from-orange-500 to-orange-600',
+	'shuikule-seedance': 'from-green-500 to-green-600',
+	'jyy-seedance': 'from-purple-500 to-purple-600',
+	'even-seedance': 'from-rose-500 to-rose-600',
+	'drama-seedance': 'from-cyan-500 to-cyan-600',
 	'kyy-wan': 'from-indigo-500 to-indigo-600',
   guangying: 'from-rose-500 to-rose-600',
   opone: 'from-indigo-500 to-indigo-600',
@@ -522,6 +572,11 @@ const GRADIENT_TEXT: Record<Platform, string> = {
 	'xm-seedance': 'text-sky-100',
 	'naiwa-seedance': 'text-emerald-100',
 	'v6k-seedance': 'text-indigo-100',
+	'fox-seedance': 'text-orange-100',
+	'shuikule-seedance': 'text-green-100',
+	'jyy-seedance': 'text-purple-100',
+	'even-seedance': 'text-rose-100',
+	'drama-seedance': 'text-cyan-100',
 	'kyy-wan': 'text-indigo-100',
   guangying: 'text-rose-100',
   opone: 'text-indigo-100',
@@ -570,6 +625,11 @@ const GRADIENT_SUBTEXT: Record<Platform, string> = {
 	'xm-seedance': 'text-sky-200',
 	'naiwa-seedance': 'text-emerald-200',
 	'v6k-seedance': 'text-indigo-200',
+	'fox-seedance': 'text-orange-200',
+	'shuikule-seedance': 'text-green-200',
+	'jyy-seedance': 'text-purple-200',
+	'even-seedance': 'text-rose-200',
+	'drama-seedance': 'text-cyan-200',
 	'kyy-wan': 'text-indigo-200',
   guangying: 'text-rose-200',
   opone: 'text-indigo-200',
@@ -591,7 +651,7 @@ const GRADIENT_SUBTEXT_DEFAULT = 'text-primary-200'
 // ── Public API ──────────────────────────────────────────────────────
 
 function isPlatform(p: string): p is Platform {
-	return p === 'anthropic' || p === 'openai' || p === 'antigravity' || p === 'gemini' || p === 'grok' || p === 'jimeng' || p === 'doubao' || p === 'qwen' || p === 'kimi' || p === 'deepseek' || p === 'midjourney' || p === 'kling' || p === 'happyhourse' || p === 'seedance' || p === 'ctmo-seedance' || p === 'xingapi-seedance' || p === 'jijiu-seedance' || p === 'miaowu-seedance' || p === 'paisio-seedance' || p === 'apophis-seedance' || p === 'xsn-seedance' || p === 'fengyue-seedance' || p === 'hongpei-seedance' || p === 'vshi-seedance' || p === 'huahuo-seedance' || p === 'zexi-seedance' || p === 'xm-seedance' || p === 'naiwa-seedance' || p === 'v6k-seedance' || p === 'guangying' || p === 'opone' || p === 'mai-token-seedance' || p === 'seedance-hub' || p === 'bytedance' || p === 'wan3' || p === 'kyy-wan' || p === 'minimax-h3' || p === 'minimax-h3-compshare' || p === '88api-video' || p === 'minimax-speech' || p === 'qwen-tts' || p === 'pixverse-v6' || p === 'grok-imagine-video' || p === 'kuaishou'
+	return p === 'anthropic' || p === 'openai' || p === 'antigravity' || p === 'gemini' || p === 'grok' || p === 'jimeng' || p === 'doubao' || p === 'qwen' || p === 'kimi' || p === 'deepseek' || p === 'midjourney' || p === 'kling' || p === 'happyhourse' || p === 'seedance' || p === 'ctmo-seedance' || p === 'xingapi-seedance' || p === 'jijiu-seedance' || p === 'miaowu-seedance' || p === 'paisio-seedance' || p === 'apophis-seedance' || p === 'xsn-seedance' || p === 'fengyue-seedance' || p === 'hongpei-seedance' || p === 'vshi-seedance' || p === 'huahuo-seedance' || p === 'zexi-seedance' || p === 'xm-seedance' || p === 'naiwa-seedance' || p === 'v6k-seedance' || p === 'fox-seedance' || p === 'shuikule-seedance' || p === 'jyy-seedance' || p === 'even-seedance' || p === 'drama-seedance' || p === 'guangying' || p === 'opone' || p === 'mai-token-seedance' || p === 'seedance-hub' || p === 'bytedance' || p === 'wan3' || p === 'kyy-wan' || p === 'minimax-h3' || p === 'minimax-h3-compshare' || p === '88api-video' || p === 'minimax-speech' || p === 'qwen-tts' || p === 'pixverse-v6' || p === 'grok-imagine-video' || p === 'kuaishou'
 }
 
 export function platformBadgeClass(p: string): string {
@@ -669,6 +729,11 @@ export function platformLabel(p: string): string {
 	case 'xm-seedance': return 'XM Seedance'
 	case 'naiwa-seedance': return '奶蛙 Seedance'
 	case 'v6k-seedance': return 'V6K Seedance'
+	case 'fox-seedance': return '狐AI Seedance'
+	case 'shuikule-seedance': return 'Shuikule Seedance'
+	case 'jyy-seedance': return 'JYY Seedance'
+	case 'even-seedance': return 'Even Seedance'
+	case 'drama-seedance': return 'Drama Seedance'
     case 'guangying': return '光影 AI Seedance'
     case 'opone': return 'OPONE Seedance'
     case 'mai-token-seedance': return 'Mai Token Seedance'

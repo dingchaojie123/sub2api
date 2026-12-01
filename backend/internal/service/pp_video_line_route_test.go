@@ -303,6 +303,14 @@ func TestGetPPVideoLineRoutesForAdmin(t *testing.T) {
 	require.Equal(t, []string{lineRouteW}, candidates(hh))
 	require.Empty(t, candidates(w20))
 
+	// A candidate carries the limits of the target line, read from the table the request
+	// validation uses, so the operator can see what the target refuses before choosing it.
+	for _, candidate := range append(append([]PPVideoLineRouteCandidate{}, w.Candidates...), hh.Candidates...) {
+		want := PPVideoCapabilitiesForModel(PlatformSeedanceHub, candidate.LineName)
+		require.Equal(t, want.Duration, candidate.Duration, candidate.LineName)
+		require.Equal(t, want.Resolutions, candidate.Resolutions, candidate.LineName)
+	}
+
 	// A route whose target lost its accounts is still listed, flagged by TargetAccounts == 0.
 	store.routes = map[string]string{lineRouteW: lineRouteXM}
 	lines, err = svc.GetPPVideoLineRoutesForAdmin(ctx, groupID)
@@ -336,6 +344,51 @@ func TestPreparePPVideoRoutedRequest(t *testing.T) {
 		[]byte(`{"model":"`+lineRouteW+`","prompt":"p","duration":5,"first_frame":"https://example.com/1.png"}`), false)
 	require.Error(t, err)
 	require.NotEmpty(t, reason)
+}
+
+// A route to FOX lengthens a request shorter than FOX's 5 s minimum to 5 s, so short requests are
+// carried too; whatever else FOX refuses (too long, no whole seconds, ...) still keeps the request
+// on the line the client asked for.
+func TestPreparePPVideoRoutedRequestPadsShortDurationToTargetMinimum(t *testing.T) {
+	t.Parallel()
+
+	fox := mustHubLine(t, "Seedance2.5--720p--满血--按秒--FOX")
+	body := func(field string) []byte {
+		return []byte(`{"model":"` + lineRouteW + `","prompt":"p",` + field + `,"resolution":"720p"}`)
+	}
+
+	for _, field := range []string{`"duration":4`, `"seconds":4`, `"duration":"4"`, `"duration_seconds":3`} {
+		routed, reason, err := PreparePPVideoRoutedRequest(fox, PPVideoOperationGeneric, body(field), false)
+		require.NoError(t, err, field+": "+reason)
+		require.Equal(t, PlatformFoxSeedance, routed.Platform, field)
+		require.Equal(t, 5, routed.PaddedToSeconds, field)
+		require.Equal(t, int64(5000), routed.Public.DurationMilliseconds, field)
+		require.Equal(t, 5, PPVideoBillingMetadataFromRequest(PlatformFoxSeedance, routed.Body).RequestedDurationSeconds, field)
+	}
+	routed, _, err := PreparePPVideoRoutedRequest(fox, PPVideoOperationGeneric, body(`"duration":4`), false)
+	require.NoError(t, err)
+	require.Equal(t, 4, routed.PaddedFromSeconds)
+
+	// At or above the minimum nothing is changed.
+	routed, reason, err := PreparePPVideoRoutedRequest(fox, PPVideoOperationGeneric, body(`"duration":5`), false)
+	require.NoError(t, err, reason)
+	require.Zero(t, routed.PaddedToSeconds)
+	routed, reason, err = PreparePPVideoRoutedRequest(fox, PPVideoOperationGeneric, body(`"duration":12`), false)
+	require.NoError(t, err, reason)
+	require.Zero(t, routed.PaddedToSeconds)
+	require.Equal(t, int64(12000), routed.Public.DurationMilliseconds)
+
+	// Only a too-short whole-second length is lengthened: the rest is left to the target's own
+	// validation, which refuses it, so the request stays on the requested line.
+	for _, field := range []string{`"duration":31`, `"duration":-1`, `"duration":0`, `"duration":4.5`, `"duration":"abc"`} {
+		_, reason, err := PreparePPVideoRoutedRequest(fox, PPVideoOperationGeneric, body(field), false)
+		require.Error(t, err, field)
+		require.Equal(t, "prepare", reason, field)
+	}
+	// A request with no length is refused by the target as before.
+	_, _, err = PreparePPVideoRoutedRequest(fox, PPVideoOperationGeneric,
+		[]byte(`{"model":"`+lineRouteW+`","prompt":"p","resolution":"720p"}`), false)
+	require.Error(t, err)
 }
 
 func TestRoutedHubLineIsPricedAsTheRequestedLine(t *testing.T) {

@@ -241,7 +241,7 @@ func (s *MediaQuoteService) resolveChannelVideoQuote(
 		return PPVideoBillingQuote{}, false, nil
 	}
 	platform := strings.TrimSpace(apiKey.Group.Platform)
-	if platform != Platform88APIVideo && platform != PlatformCTMOSeedance && platform != PlatformKyyWan && platform != PlatformXingAPISeedance && platform != PlatformJijiuSeedance && platform != PlatformMiaowuSeedance && platform != PlatformPaisioSeedance && platform != PlatformApophisSeedance && platform != PlatformXSNSeedance && platform != PlatformFengyueSeedance && platform != PlatformHongpeiSeedance && platform != PlatformVshiSeedance && platform != PlatformHuahuoSeedance && platform != PlatformZexiSeedance && platform != PlatformXMSeedance && platform != PlatformNaiwaSeedance && platform != PlatformV6KSeedance && platform != PlatformGuangying && platform != PlatformOPONE && platform != PlatformMaiTokenSeedance && platform != PlatformSeedanceHub {
+	if platform != Platform88APIVideo && platform != PlatformCTMOSeedance && platform != PlatformKyyWan && platform != PlatformXingAPISeedance && platform != PlatformJijiuSeedance && platform != PlatformMiaowuSeedance && platform != PlatformPaisioSeedance && platform != PlatformApophisSeedance && platform != PlatformXSNSeedance && platform != PlatformFengyueSeedance && platform != PlatformHongpeiSeedance && platform != PlatformVshiSeedance && platform != PlatformHuahuoSeedance && platform != PlatformZexiSeedance && platform != PlatformXMSeedance && platform != PlatformNaiwaSeedance && platform != PlatformV6KSeedance && platform != PlatformFoxSeedance && platform != PlatformShuikuleSeedance && platform != PlatformJYYSeedance && platform != PlatformEvenSeedance && platform != PlatformDramaSeedance && platform != PlatformGuangying && platform != PlatformOPONE && platform != PlatformMaiTokenSeedance && platform != PlatformSeedanceHub {
 		return PPVideoBillingQuote{}, false, nil
 	}
 
@@ -590,6 +590,101 @@ func normalizeMediaQuoteVideoSpec(platform, model, resolution string, durationSe
 		}
 		return resolved, true
 	}
+	if strings.TrimSpace(platform) == PlatformFoxSeedance {
+		// Same rule as above, read from the fox model table.
+		spec, ok := foxModelSpecFor(model)
+		if !ok {
+			return "", false
+		}
+		resolved := spec.defaultResolution()
+		if value := strings.ToLower(strings.TrimSpace(resolution)); value != "" {
+			if !spec.allowsResolution(value) {
+				return "", false
+			}
+			resolved = value
+		}
+		if durationSeconds < spec.MinSeconds || durationSeconds > spec.MaxSeconds {
+			return "", false
+		}
+		return resolved, true
+	}
+	if strings.TrimSpace(platform) == PlatformDramaSeedance {
+		// Same rule as above, read from the drama model table.
+		spec, ok := dramaModelSpecFor(model)
+		if !ok {
+			return "", false
+		}
+		resolved := spec.defaultResolution()
+		if value := strings.ToLower(strings.TrimSpace(resolution)); value != "" {
+			if !spec.allowsResolution(value) {
+				return "", false
+			}
+			resolved = value
+		}
+		if durationSeconds < spec.MinSeconds || durationSeconds > spec.MaxSeconds {
+			return "", false
+		}
+		return resolved, true
+	}
+	if strings.TrimSpace(platform) == PlatformShuikuleSeedance {
+		// Same rule as above, read from the shuikule model table.
+		spec, ok := shuikuleModelSpecFor(model)
+		if !ok {
+			return "", false
+		}
+		resolved := spec.defaultResolution()
+		if value := strings.ToLower(strings.TrimSpace(resolution)); value != "" {
+			if !spec.allowsResolution(value) {
+				return "", false
+			}
+			resolved = value
+		}
+		if durationSeconds < spec.MinSeconds || durationSeconds > spec.MaxSeconds {
+			return "", false
+		}
+		return resolved, true
+	}
+	if strings.TrimSpace(platform) == PlatformJYYSeedance {
+		// Same rule as above, read from the jyy model table.
+		spec, ok := jyyModelSpecFor(model)
+		if !ok {
+			return "", false
+		}
+		resolved := spec.defaultResolution()
+		if value := strings.ToLower(strings.TrimSpace(resolution)); value != "" {
+			if !spec.allowsResolution(value) {
+				return "", false
+			}
+			resolved = value
+		}
+		if durationSeconds < spec.MinSeconds || durationSeconds > spec.MaxSeconds {
+			return "", false
+		}
+		return resolved, true
+	}
+	if strings.TrimSpace(platform) == PlatformEvenSeedance {
+		// Same rule as above, read from the even model table; a model without a row uses the
+		// permissive defaults and must name its resolution (the request does too).
+		spec, ok := evenModelSpecFor(model)
+		if !ok {
+			return "", false
+		}
+		tableSpec, inTable := evenTableSpecFor(model)
+		mustName := !inTable || tableSpec.DefaultResolution == ""
+		resolved := spec.defaultResolution()
+		if value := strings.ToLower(strings.TrimSpace(resolution)); value != "" {
+			if !spec.allowsResolution(value) {
+				return "", false
+			}
+			resolved = value
+		} else if mustName {
+			return "", false
+		}
+		if durationSeconds < spec.MinSeconds || durationSeconds > spec.MaxSeconds {
+			return "", false
+		}
+		return resolved, true
+	}
 	if strings.TrimSpace(platform) == PlatformKyyWan {
 		// Same rule as above, read from the kyy-wan model table.
 		spec, ok := kyyWanModelSpecFor(model)
@@ -629,18 +724,23 @@ func normalizeMediaQuoteVideoSpec(platform, model, resolution string, durationSe
 		return resolved, true
 	}
 	if strings.TrimSpace(platform) == PlatformMaiTokenSeedance {
-		// Fixed 480P and a 4-30 second range, the same limits the submission enforces.
+		// The model's own resolutions and length range, the same limits the submission enforces.
 		// The generic range below stops at 15 seconds and would refuse longer videos.
-		if _, ok := ppVideoMaiTokenPublicModel(model); !ok {
+		spec, ok := maiTokenModelSpecFor(model)
+		if !ok {
 			return "", false
 		}
-		if strings.TrimSpace(resolution) != "" && normalizePPVideoResolution(resolution) != VideoBillingResolution480P {
+		resolved := spec.DefaultResolution
+		if strings.TrimSpace(resolution) != "" {
+			resolved = normalizePPVideoResolution(resolution)
+			if !spec.allowsResolution(resolved) {
+				return "", false
+			}
+		}
+		if durationSeconds < spec.MinSeconds || durationSeconds > spec.MaxSeconds {
 			return "", false
 		}
-		if durationSeconds < maiTokenMinDurationSeconds || durationSeconds > maiTokenMaxDurationSeconds {
-			return "", false
-		}
-		return VideoBillingResolution480P, true
+		return resolved, true
 	}
 	if strings.TrimSpace(platform) == PlatformOPONE {
 		canonicalModel, ok := oponeCanonicalSeedanceModel(model)

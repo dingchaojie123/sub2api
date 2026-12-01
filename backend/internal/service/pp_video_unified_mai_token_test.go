@@ -162,7 +162,7 @@ func TestTranslatePPVideoUnifiedRequestRejectsInvalidMaiTokenRequests(t *testing
 		want string
 	}{
 		{"missing model", `{"prompt":"x"}`, "model: is required for this model"},
-		{"another model", `{"model":"sdtj-2.5-720p","prompt":"x"}`, "model: must be Seedance2.5-480全参 for this model"},
+		{"another model", `{"model":"sdtj-2.5-720p","prompt":"x"}`, "model: must be one of " + maiTokenAcceptedModelNames() + " for this model"},
 		{"missing prompt", `{"model":"Seedance2.5-480全参"}`, "prompt: is required for this model"},
 		{"duration too short", base + `,"duration":3}`, "duration: must be between 4 and 30 for this model"},
 		{"duration too long", base + `,"duration":31}`, "duration: must be between 4 and 30 for this model"},

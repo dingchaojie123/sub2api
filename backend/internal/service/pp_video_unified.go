@@ -44,7 +44,7 @@ func ppVideoUnifiedErr(param, format string, args ...any) error {
 // translation is implemented.
 func IsPPVideoUnifiedPlatform(platform string) bool {
 	switch strings.TrimSpace(platform) {
-	case PlatformGuangying, PlatformByteDance, PlatformWan3, PlatformKyyWan, PlatformPixverseV6, PlatformMiniMaxH3CompShare, Platform88APIVideo, PlatformMaiTokenSeedance, PlatformXingAPISeedance, PlatformJijiuSeedance, PlatformMiaowuSeedance, PlatformPaisioSeedance, PlatformApophisSeedance, PlatformXSNSeedance, PlatformFengyueSeedance, PlatformHongpeiSeedance, PlatformVshiSeedance, PlatformHuahuoSeedance, PlatformZexiSeedance, PlatformXMSeedance, PlatformNaiwaSeedance, PlatformV6KSeedance, PlatformCTMOSeedance, PlatformSeedanceHub:
+	case PlatformGuangying, PlatformByteDance, PlatformWan3, PlatformKyyWan, PlatformPixverseV6, PlatformMiniMaxH3CompShare, Platform88APIVideo, PlatformMaiTokenSeedance, PlatformXingAPISeedance, PlatformJijiuSeedance, PlatformMiaowuSeedance, PlatformPaisioSeedance, PlatformApophisSeedance, PlatformXSNSeedance, PlatformFengyueSeedance, PlatformHongpeiSeedance, PlatformVshiSeedance, PlatformHuahuoSeedance, PlatformZexiSeedance, PlatformXMSeedance, PlatformNaiwaSeedance, PlatformV6KSeedance, PlatformFoxSeedance, PlatformShuikuleSeedance, PlatformJYYSeedance, PlatformEvenSeedance, PlatformDramaSeedance, PlatformCTMOSeedance, PlatformSeedanceHub:
 		return true
 	default:
 		return false
@@ -157,6 +157,16 @@ func TranslatePPVideoUnifiedRequest(platform string, body []byte) ([]byte, error
 		payload, err = request.toNaiwa()
 	case PlatformV6KSeedance:
 		payload, err = request.toV6K()
+	case PlatformFoxSeedance:
+		payload, err = request.toFox()
+	case PlatformShuikuleSeedance:
+		payload, err = request.toShuikule()
+	case PlatformJYYSeedance:
+		payload, err = request.toJYY()
+	case PlatformEvenSeedance:
+		payload, err = request.toEven()
+	case PlatformDramaSeedance:
+		payload, err = request.toDrama()
 	case PlatformCTMOSeedance:
 		payload, err = request.toCTMO()
 	default:

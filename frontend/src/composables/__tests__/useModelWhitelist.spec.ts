@@ -64,7 +64,12 @@ describe('useModelWhitelist', () => {
 	  'zexi-seedance',
 	  'xm-seedance',
 	  'naiwa-seedance',
-	  'v6k-seedance'
+	  'v6k-seedance',
+	  'fox-seedance',
+	  'shuikule-seedance',
+	  'jyy-seedance',
+	  'even-seedance',
+	  'drama-seedance'
     ]) {
       expect(getModelsByPlatform(platform)).toEqual([])
       expect(getPresetMappingsByPlatform(platform)).toEqual([])
@@ -133,11 +138,29 @@ describe('useModelWhitelist', () => {
     )
   })
 
-  it('Mai Token Seedance exposes only its documented model', () => {
-    expect(getModelsByPlatform('mai-token-seedance')).toEqual(['Seedance2.5-480全参'])
-    expect(getPresetMappingsByPlatform('mai-token-seedance')).toEqual([
-      expect.objectContaining({ from: 'Seedance2.5-480全参', to: 'sdtj-2.5-480p' })
+  it('Mai Token lists its older model, the five Seedance models (under Seedance names) and the two Wan models', () => {
+    expect(getModelsByPlatform('mai-token-seedance')).toEqual([
+      'Seedance2.5-480全参',
+      'Seedance2.0-fast',
+      'Seedance2.0-mini',
+      'Seedance2.0',
+      'Seedance2.5',
+      'Seedance2.5-flash-M',
+      'wan3.0-video',
+      'wan3.0-video-prime'
     ])
+    expect(getPresetMappingsByPlatform('mai-token-seedance')).toEqual([
+      expect.objectContaining({ from: 'Seedance2.5-480全参', to: 'sdtj-2.5-480p' }),
+      expect.objectContaining({ from: 'Seedance2.0-fast', to: 'sdj-2.0-fast' }),
+      expect.objectContaining({ from: 'Seedance2.0-mini', to: 'sdj-2.0-mini' }),
+      expect.objectContaining({ from: 'Seedance2.0', to: 'sdj-2.0' }),
+      expect.objectContaining({ from: 'Seedance2.5', to: 'sdj-2.5' }),
+      expect.objectContaining({ from: 'Seedance2.5-flash-M', to: 'sdj-2.5-flash' }),
+      expect.objectContaining({ from: 'wan3.0-video', to: 'wan3.0-video' }),
+      expect.objectContaining({ from: 'wan3.0-video-prime', to: 'wan3.0-video-prime' })
+    ])
+    // No client-facing name carries the upstream "sdj" id.
+    expect(getModelsByPlatform('mai-token-seedance').some(name => name.toLowerCase().startsWith('sdj'))).toBe(false)
   })
 
 	it('MiniMax Speech uses upstream model synchronization instead of a local preset', () => {

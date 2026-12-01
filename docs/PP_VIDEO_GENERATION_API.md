@@ -63,6 +63,8 @@ API Key 所属视频平台同步到的模型，不同平台的模型不能混用
 | Wan3.0（c3 型号） | `wan3.0-video-c3` | 文生、首尾帧、参考图片/视频/音频 | 2-30 秒整数 | `480p`、`720p`、`1080p`；默认 `1080p` | [查看](video-api/wan.md) |
 | Seedance（其他型号） | `seedance-2.0-930`、`seedance-2.0-903`、`seedance-2.0-933`、`seedance-933`、`seedance2.0-933-C`、`seedance2.5-V`、`Seedance 2.5-全参720P`、`限时限量-Seedance 2.5 满参`、`Seedance 2.5-无视频`、`限时限量-Seedance 2.5 满参-备选`、`Seedance 2.0按次计费`、`Seedance 2.5-无参考视频 按秒计费`、`Seedance 2.0-无参考视频 按秒计费`、`竖屏-Seedance 2.0按次计费`、`竖屏-Seedance 2.0 Fast 按次计费`、`竖屏-Seedance 2.0 Mini 按次计费` | 文生、参考图片/视频/音频，部分模型支持首尾帧，按模型能力 | 4-30 秒，按模型限制 | `480p`、`720p`、`1080p`，按模型限制 | [查看](video-api/seedance-series.md) |
 | Seedance 2.5 480P | `Seedance2.5-480全参` | 文生、首尾帧、参考图片/视频/音频 | 4-30 秒整数 | 固定 `480p` | [查看](video-api/seedance-series.md) |
+| Seedance 2.0 / 2.5 按秒系列 | `Seedance2.0-fast`、`Seedance2.0-mini`、`Seedance2.0`、`Seedance2.5`、`Seedance2.5-flash-M` | 文生、参考图片/视频/音频（无首尾帧） | 2.0 系列 5-15 秒，2.5 系列 5-30 秒 | 480p/720p，部分含 1080p/4k | [查看](video-api/seedance-series.md) |
+| Wan3.0 按秒系列 | `wan3.0-video`、`wan3.0-video-prime` | 文生、参考图片/视频/音频 | 2-30 秒整数 | 480p/720p/1080p | [查看](video-api/seedance-series.md) |
 | Seedance 综合分组 | 名称形如 `Seedance2.5--720p--V--按次--X`，全部线路见调用说明 | 文生、参考图片/视频/音频，部分线路支持首尾帧 | 4-30 秒，按线路限制 | `480p`、`720p`、`1080p`，按线路限制 | [查看](video-api/seedance-hub.md) |
 | MiniMax-H3 | `MiniMax-H3`、`minimax-h3-lite` | 文生、首尾帧、参考图片/视频/音频 | 4-30 秒整数 | `480P`、`768P`、`1080P`、`2K`、`4K` | [查看](video-api/minimax-h3.md) |
 

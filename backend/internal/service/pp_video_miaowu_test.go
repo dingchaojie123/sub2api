@@ -14,7 +14,7 @@ const miaowuTestModel = "seedance-2.5-slow"
 func TestMiaowuSeedanceModelTable(t *testing.T) {
 	t.Parallel()
 
-	require.Len(t, miaowuSeedanceModels, 18)
+	require.Len(t, miaowuSeedanceModels, 20)
 	spec := miaowuSeedanceModels[0]
 	require.Equal(t, miaowuTestModel, spec.Name)
 	require.Equal(t, 4, spec.MinSeconds)
@@ -1116,4 +1116,85 @@ func TestMiaowuSeedance20TjModels(t *testing.T) {
 	line, found := SeedanceHubLineByName("Seedance2.0--720p--tj--按次--W")
 	require.True(t, found)
 	require.Equal(t, "Seedance2.0--480p/720p/1080p/4k--tj--按次--W", line.Name)
+}
+
+// seedance-2.0-fast-slow and seedance-2.0-mini (2026-11-26): 720p only, 4-15 seconds, per request, 9
+// images, no reference videos, 3 audios.
+func TestMiaowuSeedance20FastSlowAndMiniModels(t *testing.T) {
+	t.Parallel()
+
+	const ref = `"https://example.com/1.png"`
+	for _, tc := range []struct{ model, line string }{
+		{"seedance-2.0-fast-slow", "Seedance2.0--720p--fast-slow--按次--W"},
+		{"seedance-2.0-mini", "Seedance2.0--720p--mini--按次--W"},
+	} {
+		tc := tc
+		t.Run(tc.model, func(t *testing.T) {
+			t.Parallel()
+
+			spec, ok := miaowuModelSpecFor(strings.ToUpper(tc.model))
+			require.True(t, ok)
+			require.Equal(t, tc.model, spec.Name)
+			require.Equal(t, []int{4, 15}, []int{spec.MinSeconds, spec.MaxSeconds})
+			require.Equal(t, []string{"720p"}, spec.Resolutions)
+			require.Equal(t, []int{9, 0, 3}, []int{spec.MaxImages, spec.MaxVideos, spec.MaxAudios})
+			require.True(t, ppVideoModelBelongsToPlatform(PlatformMiaowuSeedance, tc.model))
+			require.False(t, ppVideoModelKnownForeignToPlatform(PlatformMiaowuSeedance, tc.model))
+
+			// The upstream gets the model, the length and the resolution (720p when none is named).
+			prepared, public, err := PreparePPVideoRequestBody(PlatformMiaowuSeedance, PPVideoOperationGeneric, []byte(
+				`{"model":"`+tc.model+`","prompt":"x","duration":4,"images":[`+ref+`]}`))
+			require.NoError(t, err)
+			require.JSONEq(t, `{"model":"`+tc.model+`","prompt":"x","seconds":4,"resolution":"720p","image_urls":[`+ref+`]}`, string(prepared))
+			require.Equal(t, tc.model, public.Model)
+			require.Equal(t, "720p", PPVideoBillingMetadataFromRequest(PlatformMiaowuSeedance, prepared).VideoResolution)
+
+			head := `{"model":"` + tc.model + `","prompt":"x",`
+			for _, c := range []struct{ name, body, want string }{
+				{"480p", head + `"duration":5,"resolution":"480p"}`, "resolution must be 720p for this model"},
+				{"1080p", head + `"duration":5,"resolution":"1080p"}`, "resolution must be 720p for this model"},
+				{"below the minimum", head + `"duration":3}`, "from 4 to 15 seconds"},
+				{"above the maximum", head + `"duration":16}`, "from 4 to 15 seconds"},
+				{"too many images", head + `"duration":5,"image_urls":[` + repeatedJijiuItems(ref, 10) + `]}`, "at most 9 reference images"},
+				{"a reference video", head + `"duration":5,"video_urls":[` + ref + `]}`, "does not support reference videos"},
+				{"four audios", head + `"duration":5,"audio_urls":[` + repeatedJijiuItems(ref, 4) + `]}`, "at most 3 reference audios"},
+			} {
+				_, _, err := PreparePPVideoRequestBody(PlatformMiaowuSeedance, PPVideoOperationGeneric, []byte(c.body))
+				require.ErrorContains(t, err, c.want, c.name)
+			}
+			// The largest allowed reference set (9 images, 3 audios) goes through, and so does 15 seconds.
+			full := head + `"duration":15,"image_urls":[` + repeatedJijiuItems(ref, 9) + `],"audio_urls":[` + repeatedJijiuItems(ref, 3) + `]}`
+			_, _, err = PreparePPVideoRequestBody(PlatformMiaowuSeedance, PPVideoOperationGeneric, []byte(full))
+			require.NoError(t, err)
+
+			c := PPVideoCapabilitiesForModel(PlatformMiaowuSeedance, tc.model)
+			require.Equal(t, &PPVideoDurationRange{Min: 4, Max: 15}, c.Duration)
+			require.Equal(t, []string{"720p"}, c.Resolutions)
+			require.Equal(t, []int{9, 0, 3}, []int{*c.Assets.ReferenceImages, *c.Assets.ReferenceVideos, *c.Assets.ReferenceAudios})
+
+			// The aggregate line: visible, per request, found by its own name and by the model name.
+			line, found := SeedanceHubLineByName(tc.line)
+			require.True(t, found)
+			require.Equal(t, tc.model, line.Model)
+			require.Equal(t, PlatformMiaowuSeedance, line.Platform)
+			require.Equal(t, seedanceHubVersion20, line.Version)
+			require.Equal(t, BillingModePerRequest, line.Billing)
+			require.False(t, line.Hidden)
+			byModel, found := SeedanceHubLineFor(PlatformMiaowuSeedance, tc.model)
+			require.True(t, found)
+			require.Equal(t, tc.line, byModel.Name)
+			_, rewritten, err := ResolveSeedanceHubRequest([]byte(`{"model":"` + tc.line + `","prompt":"x","duration":5}`))
+			require.NoError(t, err)
+			require.Equal(t, tc.model, gjson.GetBytes(rewritten, "model").String())
+		})
+	}
+
+	// The look-alikes keep their own limits: doubao-seedance-2.0-mini (5-15 s, no audios) and
+	// seedance-2.0-mini-tj (4k, reference videos).
+	doubao, ok := miaowuModelSpecFor("doubao-seedance-2.0-mini")
+	require.True(t, ok)
+	require.Equal(t, []int{5, 15, 0}, []int{doubao.MinSeconds, doubao.MaxSeconds, doubao.MaxAudios})
+	tj, ok := miaowuModelSpecFor("seedance-2.0-mini-tj")
+	require.True(t, ok)
+	require.Equal(t, 3, tj.MaxVideos)
 }

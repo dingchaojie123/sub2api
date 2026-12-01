@@ -72,6 +72,49 @@ var guangyingMediaDownloadClient = &http.Client{
 	},
 }
 
+// ppVideoUpstreamErrorBodyLimit caps how much of an unparsed upstream error body is kept as the
+// failure reason.
+const ppVideoUpstreamErrorBodyLimit = 300
+
+// PPVideoUpstreamErrorMessage returns the human-readable reason of an upstream HTTP error body.
+// ExtractUpstreamErrorMessage only knows the OpenAI/Claude style (`error.message`), `detail` and a
+// top-level `message`; video upstreams also answer `{"error":"text"}` (miaowu), `error.msg`,
+// `errors[0].message` and the like, which used to leave the reason blank ("PP video upstream
+// returned HTTP 400" and nothing else) so the operator could not tell what was wrong. When no known
+// field matches, a trimmed copy of the raw body is returned instead of nothing.
+func PPVideoUpstreamErrorMessage(body []byte) string {
+	if message := strings.TrimSpace(ExtractUpstreamErrorMessage(body)); message != "" {
+		return message
+	}
+	if gjson.ValidBytes(body) {
+		if value := gjson.GetBytes(body, "error"); value.Type == gjson.String {
+			if message := strings.TrimSpace(value.String()); message != "" {
+				return message
+			}
+		}
+		for _, path := range []string{
+			"error.msg", "error.detail", "error.reason", "error.error", "errors.0.message", "errors.0",
+			"data.message", "data.error", "reason", "error_message", "errorMessage", "err_msg", "detail.message",
+		} {
+			value := gjson.GetBytes(body, path)
+			if value.Type != gjson.String {
+				continue
+			}
+			if message := strings.TrimSpace(value.String()); message != "" {
+				return message
+			}
+		}
+	}
+	raw := strings.Join(strings.Fields(string(body)), " ")
+	if raw == "" {
+		return ""
+	}
+	if runes := []rune(raw); len(runes) > ppVideoUpstreamErrorBodyLimit {
+		raw = string(runes[:ppVideoUpstreamErrorBodyLimit]) + "..."
+	}
+	return raw
+}
+
 // PPVideoUpstreamError preserves an HTTP error returned by video submission,
 // status, or asset endpoints so callers can distinguish permanent provider
 // responses from transport failures.
@@ -215,6 +258,21 @@ func (s *OpenAIGatewayService) ForwardPPVideoSubmissionBuffered(
 	}
 	if strings.TrimSpace(baseURLRaw) == "" && account.Platform == PlatformV6KSeedance {
 		baseURLRaw = V6KSeedanceDefaultBaseURL
+	}
+	if strings.TrimSpace(baseURLRaw) == "" && account.Platform == PlatformFoxSeedance {
+		baseURLRaw = FoxSeedanceDefaultBaseURL
+	}
+	if strings.TrimSpace(baseURLRaw) == "" && account.Platform == PlatformShuikuleSeedance {
+		baseURLRaw = ShuikuleSeedanceDefaultBaseURL
+	}
+	if strings.TrimSpace(baseURLRaw) == "" && account.Platform == PlatformJYYSeedance {
+		baseURLRaw = JYYSeedanceDefaultBaseURL
+	}
+	if strings.TrimSpace(baseURLRaw) == "" && account.Platform == PlatformEvenSeedance {
+		baseURLRaw = EvenSeedanceDefaultBaseURL
+	}
+	if strings.TrimSpace(baseURLRaw) == "" && account.Platform == PlatformDramaSeedance {
+		baseURLRaw = DramaSeedanceDefaultBaseURL
 	}
 	if strings.TrimSpace(baseURLRaw) == "" && account.Platform == PlatformKyyWan {
 		baseURLRaw = KyyWanDefaultBaseURL
@@ -417,7 +475,7 @@ func (s *OpenAIGatewayService) ForwardPPVideoSubmissionBuffered(
 	}
 
 	if resp.StatusCode >= http.StatusBadRequest {
-		upstreamMessage := strings.TrimSpace(ExtractUpstreamErrorMessage(respBody))
+		upstreamMessage := PPVideoUpstreamErrorMessage(respBody)
 		if c != nil {
 			SetOpsUpstreamError(c, resp.StatusCode, upstreamMessage, string(respBody))
 		}
@@ -693,7 +751,7 @@ func (s *OpenAIGatewayService) forwardPPVideoContentWithMethod(ctx context.Conte
 	if s == nil || s.httpUpstream == nil {
 		return nil, fmt.Errorf("PP video upstream transport is unavailable")
 	}
-	if account == nil || (account.Platform != PlatformCTMOSeedance && account.Platform != PlatformXingAPISeedance && account.Platform != PlatformJijiuSeedance && account.Platform != PlatformMiaowuSeedance && account.Platform != PlatformPaisioSeedance && account.Platform != PlatformApophisSeedance && account.Platform != PlatformXSNSeedance && account.Platform != PlatformFengyueSeedance && account.Platform != PlatformHongpeiSeedance && account.Platform != PlatformVshiSeedance && account.Platform != PlatformHuahuoSeedance && account.Platform != PlatformZexiSeedance && account.Platform != PlatformXMSeedance && account.Platform != PlatformNaiwaSeedance && account.Platform != PlatformV6KSeedance && account.Platform != PlatformMaiTokenSeedance && account.Platform != PlatformOPONE) {
+	if account == nil || (account.Platform != PlatformCTMOSeedance && account.Platform != PlatformXingAPISeedance && account.Platform != PlatformJijiuSeedance && account.Platform != PlatformMiaowuSeedance && account.Platform != PlatformPaisioSeedance && account.Platform != PlatformApophisSeedance && account.Platform != PlatformXSNSeedance && account.Platform != PlatformFengyueSeedance && account.Platform != PlatformHongpeiSeedance && account.Platform != PlatformVshiSeedance && account.Platform != PlatformHuahuoSeedance && account.Platform != PlatformZexiSeedance && account.Platform != PlatformXMSeedance && account.Platform != PlatformNaiwaSeedance && account.Platform != PlatformV6KSeedance && account.Platform != PlatformFoxSeedance && account.Platform != PlatformShuikuleSeedance && account.Platform != PlatformEvenSeedance && account.Platform != PlatformDramaSeedance && account.Platform != PlatformMaiTokenSeedance && account.Platform != PlatformOPONE) {
 		return nil, fmt.Errorf("authenticated-content PP video account is required")
 	}
 	if method != http.MethodGet && method != http.MethodHead {
@@ -740,6 +798,14 @@ func (s *OpenAIGatewayService) forwardPPVideoContentWithMethod(ctx context.Conte
 			baseURLRaw = NaiwaSeedanceDefaultBaseURL
 		case PlatformV6KSeedance:
 			baseURLRaw = V6KSeedanceDefaultBaseURL
+		case PlatformFoxSeedance:
+			baseURLRaw = FoxSeedanceDefaultBaseURL
+		case PlatformShuikuleSeedance:
+			baseURLRaw = ShuikuleSeedanceDefaultBaseURL
+		case PlatformEvenSeedance:
+			baseURLRaw = EvenSeedanceDefaultBaseURL
+		case PlatformDramaSeedance:
+			baseURLRaw = DramaSeedanceDefaultBaseURL
 		case PlatformMaiTokenSeedance:
 			baseURLRaw = MaiTokenSeedanceDefaultBaseURL
 		case PlatformOPONE:

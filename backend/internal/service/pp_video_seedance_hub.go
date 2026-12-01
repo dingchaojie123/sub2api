@@ -124,6 +124,18 @@ var seedanceHubLines = []SeedanceHubLine{
 	},
 	// Mai Token (M)
 	{Name: "Seedance2.5--480p--全参--按秒--M", Platform: PlatformMaiTokenSeedance, Model: MaiTokenSeedancePublicModel, Version: seedanceHubVersion25, Billing: BillingModeVideo},
+	// 2026-11-30: five more Mai Token models (upstream ids sdj-2.0-fast / sdj-2.0-mini / sdj-2.0 / sdj-2.5 /
+	// sdj-2.5-flash), all billed PER SECOND with one channel price tier per resolution (credits per second: fast
+	// 0.4 / 0.5, mini 0.3 / 0.4, 2.0 0.4 / 0.7 / 1.8 / 4, 2.5 0.7 / 1.2 / 3 / 7, flash 0.5 / 0.7). The model segment of
+	// the names is my choice (the operator gave only the upstream ids): fast / mini / flash for those, none for the
+	// full 2.0 and 2.5 (the resolutions already tell them from the 480p-only 全参 line above). Model is the platform's
+	// public name. The resolutions in the names follow the platform's own table (pp_video_mai_token_model.go,
+	// checked by the line table test). All five are VISIBLE (the operator gave the prices).
+	{Name: "Seedance2.0--480p/720p--fast--按秒--M", Platform: PlatformMaiTokenSeedance, Model: MaiTokenSeedance20FastPublicModel, Version: seedanceHubVersion20, Billing: BillingModeVideo},
+	{Name: "Seedance2.0--480p/720p--mini--按秒--M", Platform: PlatformMaiTokenSeedance, Model: MaiTokenSeedance20MiniPublicModel, Version: seedanceHubVersion20, Billing: BillingModeVideo},
+	{Name: "Seedance2.0--480p/720p/1080p/4k--按秒--M", Platform: PlatformMaiTokenSeedance, Model: MaiTokenSeedance20PublicModel, Version: seedanceHubVersion20, Billing: BillingModeVideo},
+	{Name: "Seedance2.5--480p/720p/1080p/4k--按秒--M", Platform: PlatformMaiTokenSeedance, Model: MaiTokenSeedance25PublicModel, Version: seedanceHubVersion25, Billing: BillingModeVideo},
+	{Name: "Seedance2.5--480p/720p--flash--按秒--M", Platform: PlatformMaiTokenSeedance, Model: MaiTokenSeedance25FlashPublicModel, Version: seedanceHubVersion25, Billing: BillingModeVideo},
 	// 极九 (J)
 	{Name: "Seedance2.5--1080p--全参C--按秒--J", Platform: PlatformJijiuSeedance, Model: "满血seedance-2.5全参C", Version: seedanceHubVersion25, Billing: BillingModeVideo, Hidden: true},
 	{Name: "Seedance2.5--480p/720p/1080p--全参D--按秒--J", Platform: PlatformJijiuSeedance, Model: "稳定seedance-2.5全参D", Version: seedanceHubVersion25, Billing: BillingModeVideo},
@@ -175,13 +187,19 @@ var seedanceHubLines = []SeedanceHubLine{
 	// 2.5 tj lines added 2026-11-18, visible (the operator sent them with prices): flash-tj is
 	// 720p at 15 credits per request, tj is per request with 480p 10 / 720p 19 credits.
 	{Name: "Seedance2.5--720p--flash-tj--按次--W", Platform: PlatformMiaowuSeedance, Model: "seedance-2.5-flash-tj", Version: seedanceHubVersion25, Billing: BillingModePerRequest, Hidden: true},
-	{Name: "Seedance2.5--480p/720p--tj--按次--W", Platform: PlatformMiaowuSeedance, Model: "seedance-2.5-tj", Version: seedanceHubVersion25, Billing: BillingModePerRequest, Hidden: true},
+	// 2026-11-30: visible again at the operator's request (hidden 2026-11-19 by the final table); 480p 15 / 720p 19 credits per request.
+	{Name: "Seedance2.5--480p/720p--tj--按次--W", Platform: PlatformMiaowuSeedance, Model: "seedance-2.5-tj", Version: seedanceHubVersion25, Billing: BillingModePerRequest},
 	// wx added 2026-11-18, visible: same limits and prices as tj (480p 10 / 720p 19 credits per request).
 	{Name: "Seedance2.5--480p/720p--wx--按次--W", Platform: PlatformMiaowuSeedance, Model: "seedance-2.5-wx", Version: seedanceHubVersion25, Billing: BillingModePerRequest, Hidden: true},
 	// doubao-seedance-2.0-fast / -mini added 2026-11-19, visible (the operator sent them with prices):
 	// both are 720p only, per request (fast 5, mini 3.5 credits since 2026-11-20; 4.5 / 2.5 before), 9 images / no videos / no audios.
 	{Name: "Seedance2.0--720p--doubao-fast--按次--W", Platform: PlatformMiaowuSeedance, Model: "doubao-seedance-2.0-fast", Version: seedanceHubVersion20, Billing: BillingModePerRequest},
 	{Name: "Seedance2.0--720p--doubao-mini--按次--W", Platform: PlatformMiaowuSeedance, Model: "doubao-seedance-2.0-mini", Version: seedanceHubVersion20, Billing: BillingModePerRequest},
+	// seedance-2.0-fast-slow / seedance-2.0-mini added 2026-11-26, visible (the operator sent them with
+	// prices): both are 720p only, per request (fast-slow 11, mini 5 credits), 4-15 seconds, 9 images /
+	// no videos / 3 audios. The line segments (fast-slow, mini) are mine.
+	{Name: "Seedance2.0--720p--fast-slow--按次--W", Platform: PlatformMiaowuSeedance, Model: "seedance-2.0-fast-slow", Version: seedanceHubVersion20, Billing: BillingModePerRequest},
+	{Name: "Seedance2.0--720p--mini--按次--W", Platform: PlatformMiaowuSeedance, Model: "seedance-2.0-mini", Version: seedanceHubVersion20, Billing: BillingModePerRequest},
 	// seedance-2.5-flash-s added 2026-11-19, visible: per second (480p 0.6 / 720p 1 credit since 2026-11-20; 0.4 / 0.7 before), 4-30
 	// seconds, 10 images / no videos / 5 audios.
 	{Name: "Seedance2.5--480p/720p--flash-s--按秒--W", Platform: PlatformMiaowuSeedance, Model: "seedance-2.5-flash-s", Version: seedanceHubVersion25, Billing: BillingModeVideo},
@@ -316,6 +334,68 @@ var seedanceHubLines = []SeedanceHubLine{
 	// billed per request (channel: 19 credits). The model segment is the operator's own label (活动);
 	// the upstream id is seedanco2.5-720 (see pp_video_v6k.go). VISIBLE (the operator's request).
 	{Name: "Seedance2.5--720p--活动--按次--V6K", Platform: PlatformV6KSeedance, Model: "Seedance2.5-V6K-720", Version: seedanceHubVersion25, Billing: BillingModePerRequest},
+	// 2026-11-25: the three per-request FOX lines were renamed from "--720p--" to "--480p/720p--" when
+	// 480p was opened (the per-second variant below was renamed the same way). The old names are LegacyNames: still
+	// accepted as requests, and still found by the channel price and the line route lookups, so prices
+	// and routes saved under them keep working.
+	// 狐AI (FOX, 2026-11-24, newapi.foxfoxiiix.xyz): three models first sold at 720p only, all billed per
+	// request (the prices live in the channel: 19 / 11 / 15 credits). The model segment is the part of
+	// the upstream id before the model family (sd-2.5-满血 / sd-2.0-满血 / seedance2.5-flash -> 满血 /
+	// 满血 / flash); the platform tag is FOX. The resolutions in these names follow the platform's own
+	// table (pp_video_fox.go, checked by the line table test). Model is the public name; the upstream
+	// ids (sd-2.5-满血, ...) are still accepted in the hub. All three lines are VISIBLE (the operator
+	// gave the prices).
+	{Name: "Seedance2.5--480p/720p--满血--按次--FOX", Platform: PlatformFoxSeedance, Model: FoxSeedance25FullPublicModel, Version: seedanceHubVersion25, Billing: BillingModePerRequest, LegacyNames: []string{"Seedance2.5--720p--满血--按次--FOX"}},
+	// The per-second variant of the line above (2026-11-24, the operator's request): the same upstream
+	// model, billed per second (channel price per second, one 720p tier; not given yet). It is its own
+	// line, so the per-request line and its price are untouched.
+	{Name: "Seedance2.5--480p/720p--满血--按秒--FOX", Platform: PlatformFoxSeedance, Model: FoxSeedance25FullPerSecondPublicModel, Version: seedanceHubVersion25, Billing: BillingModeVideo, LegacyNames: []string{"Seedance2.5--720p--满血--按秒--FOX"}},
+	{Name: "Seedance2.0--480p/720p--满血--按次--FOX", Platform: PlatformFoxSeedance, Model: FoxSeedance20FullPublicModel, Version: seedanceHubVersion20, Billing: BillingModePerRequest, LegacyNames: []string{"Seedance2.0--720p--满血--按次--FOX"}},
+	{Name: "Seedance2.5--480p/720p--flash--按次--FOX", Platform: PlatformFoxSeedance, Model: FoxSeedance25FlashPublicModel, Version: seedanceHubVersion25, Billing: BillingModePerRequest, LegacyNames: []string{"Seedance2.5--720p--flash--按次--FOX"}},
+	// 水窟 (SKL, 2026-11-24, shuikule.top): two Seedance 2.5 models, 720p only, 5-30 seconds, 30 images
+	// / 10 videos / 10 audios. BD is billed per request (channel: 19 credits), SK per second (the
+	// channel price per second is not given yet). The model segment is the first part of the upstream id
+	// (BD Seedance2.5 -> BD, SK-sd2.5-u -> SK); the platform tag is SKL. The resolutions in these names
+	// follow the platform's own table (pp_video_shuikule.go, checked by the line table test). Model is
+	// the public name; the upstream ids are still accepted in the hub. Both lines are VISIBLE.
+	{Name: "Seedance2.5--720p--BD--按次--SKL", Platform: PlatformShuikuleSeedance, Model: ShuikuleSeedanceBDPublicModel, Version: seedanceHubVersion25, Billing: BillingModePerRequest},
+	{Name: "Seedance2.5--720p--SK--按秒--SKL", Platform: PlatformShuikuleSeedance, Model: ShuikuleSeedanceSKPublicModel, Version: seedanceHubVersion25, Billing: BillingModeVideo},
+	// JYY (shu89.com, 2026-11-25): four Seedance 2.0 "全能" models, all billed per request (the prices
+	// live in the channel: fast 5 / 11, mini 3 / 5 credits for 480p / 720p), 4-15 seconds, 9 images / 3
+	// videos / 3 audios. The resolution is part of each upstream id, so each line has exactly one. The
+	// model segment is the part of the upstream id after "全能2.0-" without the resolution (fast / mini,
+	// prefixed 全能); the platform tag is JYY. The resolutions in these names follow the platform's own
+	// table (pp_video_jyy.go, checked by the line table test). Model is the public name; the upstream
+	// ids (全能2.0-fast-480p-jyy-v, ...) are still accepted in the hub. All four lines are VISIBLE (the
+	// operator gave the prices).
+	{Name: "Seedance2.0--480p--全能fast--按次--JYY", Platform: PlatformJYYSeedance, Model: "Seedance2.0-JYY-fast-480p", Version: seedanceHubVersion20, Billing: BillingModePerRequest},
+	{Name: "Seedance2.0--720p--全能fast--按次--JYY", Platform: PlatformJYYSeedance, Model: "Seedance2.0-JYY-fast-720p", Version: seedanceHubVersion20, Billing: BillingModePerRequest},
+	{Name: "Seedance2.0--480p--全能mini--按次--JYY", Platform: PlatformJYYSeedance, Model: "Seedance2.0-JYY-mini-480p", Version: seedanceHubVersion20, Billing: BillingModePerRequest},
+	{Name: "Seedance2.0--720p--全能mini--按次--JYY", Platform: PlatformJYYSeedance, Model: "Seedance2.0-JYY-mini-720p", Version: seedanceHubVersion20, Billing: BillingModePerRequest},
+	// Even (EV, 2026-11-26, newapi.nskeven.uk): four models, all billed PER SECOND (the prices live in the
+	// channel, one tier per resolution; credits per second: 2.0 0.7 / 1.5 / 3.6, 2.0 fast 0.6 / 1.2, 2.0 mini
+	// 0.4 / 0.8, 2.5 1 / 2.2 / 5.5 for 480p / 720p / 1080p), 4-30 seconds, 30 images / 10 videos / 10
+	// audios. The model segment is my choice (the operator named only the upstream ids): 满血 for the two
+	// full models, fast / mini for the others; the platform tag is EV. The resolutions in these names follow
+	// the platform's own table (pp_video_even.go, checked by the line table test): fast and mini are NOT
+	// opened at 1080p (no price given, and the supplier sells them at 480p / 720p only). Model is the public
+	// name; the upstream ids (doubao-seedance-...) are still accepted in the hub. All four lines are VISIBLE
+	// (the operator gave the prices).
+	{Name: "Seedance2.0--480p/720p/1080p--满血--按秒--EV", Platform: PlatformEvenSeedance, Model: EvenSeedance20PublicModel, Version: seedanceHubVersion20, Billing: BillingModeVideo},
+	{Name: "Seedance2.0--480p/720p--fast--按秒--EV", Platform: PlatformEvenSeedance, Model: EvenSeedance20FastPublicModel, Version: seedanceHubVersion20, Billing: BillingModeVideo},
+	{Name: "Seedance2.0--480p/720p--mini--按秒--EV", Platform: PlatformEvenSeedance, Model: EvenSeedance20MiniPublicModel, Version: seedanceHubVersion20, Billing: BillingModeVideo},
+	{Name: "Seedance2.5--480p/720p/1080p--满血--按秒--EV", Platform: PlatformEvenSeedance, Model: EvenSeedance25PublicModel, Version: seedanceHubVersion25, Billing: BillingModeVideo},
+	// Drama (DR, 2026-11-27, drama.dafeiyangapi.top, the A series): three Seedance 2.0 models, all billed PER
+	// SECOND (the prices live in the channel, one tier per resolution; credits per second: fast 0.4 / 0.5, mini
+	// 0.3 / 0.4 for 480p / 720p, full 0.4 / 0.7 / 1.8 / 4 for 480p / 720p / 1080p / 4k), 5-15 seconds, 9 images /
+	// 3 videos / 3 audios. The model segment is my choice (the operator named only the upstream ids): 满血 for
+	// seedance2.0-A, fast / mini for the others; the platform tag is DR. The resolutions in these names follow
+	// the platform's own table (pp_video_drama.go, checked by the line table test), written the way the table
+	// writes them (4k lower case). Model is the public name, which is the upstream id (the mini id differs from
+	// the upstream's spelling only in case). All three lines are VISIBLE (the operator gave the prices).
+	{Name: "Seedance2.0--480p/720p/1080p/4k--满血--按秒--DR", Platform: PlatformDramaSeedance, Model: DramaSeedance20PublicModel, Version: seedanceHubVersion20, Billing: BillingModeVideo},
+	{Name: "Seedance2.0--480p/720p--fast--按秒--DR", Platform: PlatformDramaSeedance, Model: DramaSeedance20FastPublicModel, Version: seedanceHubVersion20, Billing: BillingModeVideo},
+	{Name: "Seedance2.0--480p/720p--mini--按秒--DR", Platform: PlatformDramaSeedance, Model: DramaSeedance20MiniPublicModel, Version: seedanceHubVersion20, Billing: BillingModeVideo},
 }
 
 // seedanceHubMemberPlatforms are the platforms whose accounts the hub group schedules.
@@ -337,6 +417,11 @@ var seedanceHubMemberPlatforms = []string{
 	PlatformXMSeedance,
 	PlatformNaiwaSeedance,
 	PlatformV6KSeedance,
+	PlatformFoxSeedance,
+	PlatformShuikuleSeedance,
+	PlatformJYYSeedance,
+	PlatformEvenSeedance,
+	PlatformDramaSeedance,
 }
 
 // IsSeedanceHubMemberPlatform reports whether a platform serves lines of the hub group.
@@ -501,7 +586,9 @@ func ResolveSeedanceHubRequest(body []byte) (SeedanceHubLine, []byte, error) {
 func fillSeedanceHubCapabilities(capabilities *PPVideoModelCapabilities, line SeedanceHubLine) {
 	switch line.Platform {
 	case PlatformMaiTokenSeedance:
-		fillPPVideoMaiTokenCapabilities(capabilities)
+		if spec, ok := maiTokenModelSpecFor(line.Model); ok {
+			fillPPVideoMaiTokenCapabilities(capabilities, spec)
+		}
 	case PlatformJijiuSeedance:
 		if spec, ok := jijiuModelSpecFor(line.Model); ok {
 			fillPPVideoJijiuCapabilities(capabilities, spec)
@@ -553,6 +640,26 @@ func fillSeedanceHubCapabilities(capabilities *PPVideoModelCapabilities, line Se
 	case PlatformV6KSeedance:
 		if spec, ok := v6kModelSpecFor(line.Model); ok {
 			fillPPVideoV6KCapabilities(capabilities, spec)
+		}
+	case PlatformFoxSeedance:
+		if spec, ok := foxModelSpecFor(line.Model); ok {
+			fillPPVideoFoxCapabilities(capabilities, spec)
+		}
+	case PlatformShuikuleSeedance:
+		if spec, ok := shuikuleModelSpecFor(line.Model); ok {
+			fillPPVideoShuikuleCapabilities(capabilities, spec)
+		}
+	case PlatformJYYSeedance:
+		if spec, ok := jyyModelSpecFor(line.Model); ok {
+			fillPPVideoJYYCapabilities(capabilities, spec)
+		}
+	case PlatformEvenSeedance:
+		if spec, ok := evenTableSpecFor(line.Model); ok {
+			fillPPVideoEvenCapabilities(capabilities, spec)
+		}
+	case PlatformDramaSeedance:
+		if spec, ok := dramaModelSpecFor(line.Model); ok {
+			fillPPVideoDramaCapabilities(capabilities, spec)
 		}
 	default:
 		limits := line.Limits

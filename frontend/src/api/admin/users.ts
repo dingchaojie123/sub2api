@@ -251,6 +251,33 @@ export async function getUserUsageStats(
 }
 
 /**
+ * 用户所属的一个团队（后台只读视图）。
+ * display_balance / frozen_display_balance 与用户侧「团队空间」页的可用额度 / 冻结额度同一口径。
+ */
+export interface UserOrganizationItem {
+  organization_id: number
+  name: string
+  owner_user_id: number
+  role: 'owner' | 'admin' | 'member'
+  member_status: string
+  organization_status: string
+  display_balance: number
+  frozen_display_balance: number
+  seat_limit: number
+  seat_used: number
+  joined_at: string
+}
+
+/**
+ * Get the teams a user belongs to, with each team's available / frozen quota
+ * @param id - User ID
+ */
+export async function getUserOrganizations(id: number): Promise<UserOrganizationItem[]> {
+  const { data } = await apiClient.get<UserOrganizationItem[]>(`/admin/users/${id}/organizations`)
+  return data
+}
+
+/**
  * Balance history item returned from the API
  */
 export interface BalanceHistoryItem {
@@ -412,6 +439,7 @@ export const usersAPI = {
   getUserApiKeys,
   getUserUsageStats,
   getUserBalanceHistory,
+  getUserOrganizations,
   replaceGroup,
   bindUserAuthIdentity,
   getPlatformQuotas,

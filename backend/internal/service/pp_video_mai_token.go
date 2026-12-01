@@ -38,17 +38,17 @@ func normalizeMaiTokenSeedancePayload(_ map[string]any, body []byte, public *PPV
 		return nil, fmt.Errorf("Mai Token Seedance request body is required")
 	}
 	if !public.HasExplicitModel {
-		return nil, fmt.Errorf("model must be %q", MaiTokenSeedancePublicModel)
+		return nil, fmt.Errorf("model must be one of %s", maiTokenAcceptedModelNames())
 	}
-	publicModel, knownModel := ppVideoMaiTokenPublicModel(public.Model)
+	spec, knownModel := maiTokenModelSpecFor(public.Model)
 	if !knownModel {
-		return nil, fmt.Errorf("model must be %q", MaiTokenSeedancePublicModel)
+		return nil, fmt.Errorf("model must be one of %s", maiTokenAcceptedModelNames())
 	}
 	if err := maiTokenRejectUnsupportedFields(body); err != nil {
 		return nil, err
 	}
 
-	references, err := maiTokenReferencesFromRequest(body)
+	references, err := maiTokenReferencesFromRequest(body, spec)
 	if err != nil {
 		return nil, err
 	}
@@ -56,17 +56,17 @@ func normalizeMaiTokenSeedancePayload(_ map[string]any, body []byte, public *PPV
 	if err != nil {
 		return nil, err
 	}
-	duration, err := maiTokenDurationSeconds(body)
+	duration, err := maiTokenDurationSeconds(body, spec)
 	if err != nil {
 		return nil, err
 	}
-	resolution, err := maiTokenResolution(body)
+	resolution, err := maiTokenResolution(body, spec)
 	if err != nil {
 		return nil, err
 	}
 
 	result := map[string]any{
-		"model":      MaiTokenSeedanceModel,
+		"model":      spec.Upstream,
 		"prompt":     prompt,
 		"duration":   duration,
 		"resolution": resolution,
@@ -74,8 +74,12 @@ func normalizeMaiTokenSeedancePayload(_ map[string]any, body []byte, public *PPV
 	if ratio, ok, ratioErr := maiTokenOptionalString(body, "ratio", "aspect_ratio"); ratioErr != nil {
 		return nil, ratioErr
 	} else if ok && ratio != "" {
+		if !spec.allowsRatio(ratio) {
+			return nil, fmt.Errorf("Mai Token Seedance ratio must be one of %s", strings.Join(spec.Ratios, ", "))
+		}
 		result["ratio"] = ratio
 	}
+
 	if len(references.images) > 0 {
 		result["referenceImages"] = references.images
 	}
@@ -102,8 +106,8 @@ func normalizeMaiTokenSeedancePayload(_ map[string]any, body []byte, public *PPV
 		result["watermark"] = value
 	}
 
-	public.Model = publicModel
-	public.UpstreamModel = MaiTokenSeedanceModel
+	public.Model = spec.Public
+	public.UpstreamModel = spec.Upstream
 	public.Prompt = prompt
 	public.DurationMilliseconds = int64(duration) * 1000
 	public.VideoCount = 1
@@ -140,37 +144,51 @@ func maiTokenPrompt(body []byte, contentTexts []string) (string, error) {
 	return prompt, nil
 }
 
-func maiTokenDurationSeconds(body []byte) (int, error) {
+func maiTokenDurationSeconds(body []byte, spec maiTokenModelSpec) (int, error) {
+	invalid := fmt.Errorf("Mai Token Seedance duration must be an integer from %d to %d seconds", spec.MinSeconds, spec.MaxSeconds)
 	value := gjson.GetBytes(body, "duration")
 	if !value.Exists() {
 		value = gjson.GetBytes(body, "seconds")
 	}
 	if !value.Exists() || value.Type == gjson.Null {
-		return maiTokenMinDurationSeconds, nil
+		return spec.MinSeconds, nil
 	}
 	if value.Type != gjson.Number {
-		return 0, fmt.Errorf("Mai Token Seedance duration must be an integer from 4 to 30 seconds")
+		return 0, invalid
 	}
 	rational, ok := new(big.Rat).SetString(value.Raw)
 	if !ok || !rational.IsInt() || !rational.Num().IsInt64() {
-		return 0, fmt.Errorf("Mai Token Seedance duration must be an integer from 4 to 30 seconds")
+		return 0, invalid
 	}
 	duration := rational.Num().Int64()
-	if duration < maiTokenMinDurationSeconds || duration > maiTokenMaxDurationSeconds {
-		return 0, fmt.Errorf("Mai Token Seedance duration must be an integer from 4 to 30 seconds")
+	if duration < int64(spec.MinSeconds) || duration > int64(spec.MaxSeconds) {
+		return 0, invalid
 	}
 	return int(duration), nil
 }
 
-func maiTokenResolution(body []byte) (string, error) {
+// maiTokenResolutionError words the refusal of a resolution: one name for a model with a single
+// resolution, a list otherwise.
+func maiTokenResolutionError(spec maiTokenModelSpec) string {
+	if len(spec.Resolutions) == 1 {
+		return fmt.Sprintf("Mai Token Seedance resolution must be %s", spec.Resolutions[0])
+	}
+	return fmt.Sprintf("Mai Token Seedance resolution must be one of %s", strings.Join(spec.Resolutions, ", "))
+}
+
+func maiTokenResolution(body []byte, spec maiTokenModelSpec) (string, error) {
 	value := gjson.GetBytes(body, "resolution")
 	if !value.Exists() || value.Type == gjson.Null {
-		return VideoBillingResolution480P, nil
+		return spec.DefaultResolution, nil
 	}
-	if value.Type != gjson.String || strings.TrimSpace(value.String()) != VideoBillingResolution480P {
-		return "", fmt.Errorf("Mai Token Seedance resolution must be 480p")
+	if value.Type != gjson.String {
+		return "", fmt.Errorf("%s", maiTokenResolutionError(spec))
 	}
-	return VideoBillingResolution480P, nil
+	resolution := strings.ToLower(strings.TrimSpace(value.String()))
+	if !spec.allowsResolution(resolution) {
+		return "", fmt.Errorf("%s", maiTokenResolutionError(spec))
+	}
+	return resolution, nil
 }
 
 func maiTokenOptionalString(body []byte, paths ...string) (string, bool, error) {
@@ -205,7 +223,7 @@ func maiTokenOptionalBool(body []byte, paths ...string) (bool, bool, error) {
 	return false, false, nil
 }
 
-func maiTokenReferencesFromRequest(body []byte) (maiTokenReferences, error) {
+func maiTokenReferencesFromRequest(body []byte, spec maiTokenModelSpec) (maiTokenReferences, error) {
 	var result maiTokenReferences
 	referenceValue := gjson.GetBytes(body, "references")
 	if referenceValue.Exists() && referenceValue.Type != gjson.Null && !referenceValue.IsArray() {
@@ -293,23 +311,26 @@ func maiTokenReferencesFromRequest(body []byte) (maiTokenReferences, error) {
 	if err := maiTokenApplyLegacyContent(body, &result); err != nil {
 		return result, err
 	}
+	if !spec.FirstLastFrame && (result.first != "" || result.last != "") {
+		return result, fmt.Errorf("Mai Token Seedance does not support first/last frames for this model")
+	}
 	if result.last != "" && result.first == "" {
 		return result, fmt.Errorf("Mai Token Seedance last_image requires first_image")
 	}
 	if result.first != "" && (len(result.images) > 0 || len(result.videos) > 0 || len(result.audios) > 0) {
 		return result, fmt.Errorf("Mai Token Seedance cannot combine first/last frames with reference media")
 	}
-	if len(result.images) > maiTokenMaxReferenceImages {
-		return result, fmt.Errorf("Mai Token Seedance accepts at most %d reference images", maiTokenMaxReferenceImages)
+	if len(result.images) > spec.MaxImages {
+		return result, fmt.Errorf("Mai Token Seedance accepts at most %d reference images", spec.MaxImages)
 	}
-	if len(result.videos) > maiTokenMaxReferenceVideos {
-		return result, fmt.Errorf("Mai Token Seedance accepts at most %d reference videos", maiTokenMaxReferenceVideos)
+	if len(result.videos) > spec.MaxVideos {
+		return result, fmt.Errorf("Mai Token Seedance accepts at most %d reference videos", spec.MaxVideos)
 	}
-	if len(result.audios) > maiTokenMaxReferenceAudios {
-		return result, fmt.Errorf("Mai Token Seedance accepts at most %d reference audios", maiTokenMaxReferenceAudios)
+	if len(result.audios) > spec.MaxAudios {
+		return result, fmt.Errorf("Mai Token Seedance accepts at most %d reference audios", spec.MaxAudios)
 	}
-	if len(result.images)+len(result.videos)+len(result.audios) > maiTokenMaxReferences {
-		return result, fmt.Errorf("Mai Token Seedance accepts at most %d reference items", maiTokenMaxReferences)
+	if spec.MaxReferenceTotal > 0 && len(result.images)+len(result.videos)+len(result.audios) > spec.MaxReferenceTotal {
+		return result, fmt.Errorf("Mai Token Seedance accepts at most %d reference items", spec.MaxReferenceTotal)
 	}
 	return result, nil
 }

@@ -29,6 +29,11 @@ var seedanceHubPlatformLetters = map[string]string{
 	PlatformXMSeedance:       "XM",
 	PlatformNaiwaSeedance:    "NW",
 	PlatformV6KSeedance:      "V6K",
+	PlatformFoxSeedance:      "FOX",
+	PlatformShuikuleSeedance: "SKL",
+	PlatformJYYSeedance:      "JYY",
+	PlatformEvenSeedance:     "EV",
+	PlatformDramaSeedance:    "DR",
 }
 
 // seedanceHubIrregularNames are lines whose public name the operator chose and which does not
@@ -95,8 +100,31 @@ func seedanceHubTestResolutions(t *testing.T, line SeedanceHubLine) ([]string, b
 		spec, ok := v6kModelSpecFor(line.Model)
 		require.True(t, ok, line.Name)
 		return spec.Resolutions, true
+	case PlatformFoxSeedance:
+		spec, ok := foxModelSpecFor(line.Model)
+		require.True(t, ok, line.Name)
+		return spec.Resolutions, true
+	case PlatformShuikuleSeedance:
+		spec, ok := shuikuleModelSpecFor(line.Model)
+		require.True(t, ok, line.Name)
+		return spec.Resolutions, true
+	case PlatformJYYSeedance:
+		spec, ok := jyyModelSpecFor(line.Model)
+		require.True(t, ok, line.Name)
+		return spec.Resolutions, true
+	case PlatformEvenSeedance:
+		// Only a model with a table row has a fixed resolution list.
+		spec, ok := evenTableSpecFor(line.Model)
+		require.True(t, ok, line.Name)
+		return spec.Resolutions, true
+	case PlatformDramaSeedance:
+		spec, ok := dramaModelSpecFor(line.Model)
+		require.True(t, ok, line.Name)
+		return spec.Resolutions, true
 	case PlatformMaiTokenSeedance:
-		return []string{"480p"}, true
+		spec, ok := maiTokenModelSpecFor(line.Model)
+		require.True(t, ok, line.Name)
+		return spec.Resolutions, true
 	case PlatformCTMOSeedance, PlatformXingAPISeedance:
 		require.NotNil(t, line.Limits, line.Name)
 		return line.Limits.Resolutions, true
@@ -148,6 +176,16 @@ func seedanceHubPlatformAcceptsModel(platform, model string) bool {
 		return ppVideoIsNaiwaSeedanceModel(model)
 	case PlatformV6KSeedance:
 		return ppVideoIsV6KSeedanceModel(model)
+	case PlatformFoxSeedance:
+		return ppVideoIsFoxSeedanceModel(model)
+	case PlatformShuikuleSeedance:
+		return ppVideoIsShuikuleSeedanceModel(model)
+	case PlatformJYYSeedance:
+		return ppVideoIsJYYSeedanceModel(model)
+	case PlatformEvenSeedance:
+		return ppVideoIsEvenSeedanceModel(model)
+	case PlatformDramaSeedance:
+		return ppVideoIsDramaSeedanceModel(model)
 	default:
 		return false
 	}
@@ -209,6 +247,26 @@ func seedanceHubTestDuration(t *testing.T, line SeedanceHubLine) int {
 		spec, ok := v6kModelSpecFor(line.Model)
 		require.True(t, ok, line.Name)
 		return spec.MinSeconds
+	case PlatformFoxSeedance:
+		spec, ok := foxModelSpecFor(line.Model)
+		require.True(t, ok, line.Name)
+		return spec.MinSeconds
+	case PlatformShuikuleSeedance:
+		spec, ok := shuikuleModelSpecFor(line.Model)
+		require.True(t, ok, line.Name)
+		return spec.MinSeconds
+	case PlatformJYYSeedance:
+		spec, ok := jyyModelSpecFor(line.Model)
+		require.True(t, ok, line.Name)
+		return spec.MinSeconds
+	case PlatformEvenSeedance:
+		spec, ok := evenTableSpecFor(line.Model)
+		require.True(t, ok, line.Name)
+		return spec.MinSeconds
+	case PlatformDramaSeedance:
+		spec, ok := dramaModelSpecFor(line.Model)
+		require.True(t, ok, line.Name)
+		return spec.MinSeconds
 	case PlatformCTMOSeedance, PlatformXingAPISeedance:
 		require.NotNil(t, line.Limits, line.Name)
 		return line.Limits.MinSeconds
@@ -221,7 +279,7 @@ func TestSeedanceHubLineTable(t *testing.T) {
 	t.Parallel()
 
 	lines := SeedanceHubLines()
-	require.Len(t, lines, 98)
+	require.Len(t, lines, 122)
 
 	owner := map[string]string{}
 	irregularSeen := 0
@@ -353,6 +411,9 @@ func TestSeedanceHubVisibleLines(t *testing.T) {
 		"Seedance2.0--480p/720p--mini--按次--V6K",
 		// 2026-11-24, the operator's request: 喵呜 seedance-2.5-deal is visible again.
 		"Seedance2.5--720p--deal--按秒--W",
+		// 2026-11-26, the operator's request: 喵呜 seedance-2.0-fast-slow / seedance-2.0-mini.
+		"Seedance2.0--720p--fast-slow--按次--W",
+		"Seedance2.0--720p--mini--按次--W",
 		// 2026-11-23, the operator's request: V6K 活动 (seedanco2.5-720).
 		"Seedance2.5--720p--活动--按次--V6K",
 		// 2026-11-21, the operator's request: 红佩 s / nh / X (the other H lines stay hidden).
@@ -363,6 +424,37 @@ func TestSeedanceHubVisibleLines(t *testing.T) {
 		"Seedance2.5--720p--L--按次--H",
 		// 2026-11-24, the operator's request: XM SD2.5-X-满参支持人脸 (按次 19, 5-30 s).
 		"Seedance2.5--720p--X满参--按次--XM",
+		// 2026-11-24, the operator's request: 狐AI sd-2.5-满血 / sd-2.0-满血 / seedance2.5-flash (按次 19 / 11 / 15).
+		"Seedance2.5--480p/720p--满血--按次--FOX",
+		"Seedance2.0--480p/720p--满血--按次--FOX",
+		"Seedance2.5--480p/720p--flash--按次--FOX",
+		// 2026-11-24, the operator's request: a per-second variant of the 狐AI sd-2.5-满血 line.
+		"Seedance2.5--480p/720p--满血--按秒--FOX",
+		// 2026-11-24, the operator's request: 水窟 BD Seedance2.5 (按次 19) and SK-sd2.5-u (按秒).
+		"Seedance2.5--720p--BD--按次--SKL",
+		"Seedance2.5--720p--SK--按秒--SKL",
+		// 2026-11-25, the operator's request: JYY 全能2.0 fast / mini at 480p and 720p (按次 5 / 11 / 3 / 5).
+		"Seedance2.0--480p--全能fast--按次--JYY",
+		"Seedance2.0--720p--全能fast--按次--JYY",
+		"Seedance2.0--480p--全能mini--按次--JYY",
+		"Seedance2.0--720p--全能mini--按次--JYY",
+		// 2026-11-26, the operator's request: Even's four doubao-shaped models, all per second.
+		"Seedance2.0--480p/720p/1080p--满血--按秒--EV",
+		"Seedance2.0--480p/720p--fast--按秒--EV",
+		"Seedance2.0--480p/720p--mini--按秒--EV",
+		"Seedance2.5--480p/720p/1080p--满血--按秒--EV",
+		// 2026-11-27, the operator's request: Drama's A series (seedance2.0-fast-A / -mini-A / -A), all per second.
+		"Seedance2.0--480p/720p/1080p/4k--满血--按秒--DR",
+		"Seedance2.0--480p/720p--fast--按秒--DR",
+		"Seedance2.0--480p/720p--mini--按秒--DR",
+		// 2026-11-30, the operator's request: Mai Token sdj-2.0-fast / -mini / sdj-2.0 / sdj-2.5 / sdj-2.5-flash, all per second.
+		"Seedance2.0--480p/720p--fast--按秒--M",
+		"Seedance2.0--480p/720p--mini--按秒--M",
+		"Seedance2.0--480p/720p/1080p/4k--按秒--M",
+		"Seedance2.5--480p/720p/1080p/4k--按秒--M",
+		"Seedance2.5--480p/720p--flash--按秒--M",
+		// 2026-11-30, the operator's request: 喵呜 seedance-2.5-tj visible again (480p 15 / 720p 19 per request).
+		"Seedance2.5--480p/720p--tj--按次--W",
 	}
 	var visible []string
 	for _, line := range SeedanceHubLines() {
@@ -377,7 +469,7 @@ func TestSeedanceHubVisibleLines(t *testing.T) {
 		"Seedance2.0--720p--930--按次--Z", "Seedance2.0--720p--903--按次--Z",
 		"Seedance2.0--720p--fast-deal--按次--W", "Seedance2.0--480p/720p--fast--按次--W",
 		"Seedance2.0--720p/1080p/4k--pro--按秒--W",
-		"Seedance2.5--720p--flash-tj--按次--W", "Seedance2.5--480p/720p--tj--按次--W", "Seedance2.5--480p/720p--wx--按次--W",
+		"Seedance2.5--720p--flash-tj--按次--W", "Seedance2.5--480p/720p--wx--按次--W",
 		"Seedance2.5--480p/720p--flash满参稳定--按秒--HH",
 	} {
 		line, ok := SeedanceHubLineByName(name)
@@ -386,7 +478,9 @@ func TestSeedanceHubVisibleLines(t *testing.T) {
 		_, _, err := ResolveSeedanceHubRequest([]byte(`{"model":"` + name + `","prompt":"p"}`))
 		require.NoError(t, err, name)
 	}
-	require.Empty(t, SeedanceHubPublicModels([]string{"seedance-2.0-930", "seedance-2.0-903", "seedance-2.5-tj", "seedance-2.5-wx"}))
+	require.Empty(t, SeedanceHubPublicModels([]string{"seedance-2.0-930", "seedance-2.0-903", "seedance-2.5-wx"}))
+	// seedance-2.5-tj is visible again (2026-11-30): listed under its line name.
+	require.Equal(t, []string{"Seedance2.5--480p/720p--tj--按次--W"}, SeedanceHubPublicModels([]string{"seedance-2.5-tj"}))
 	// A hidden line is not listed, but a client that sends its name is still served.
 	require.Empty(t, SeedanceHubPublicModels([]string{"seedance2.5-V", "Seedance2.0--720p--标准--按次--G"}))
 	line, ok := SeedanceHubLineByName("Seedance2.5--720p--V--按次--X")

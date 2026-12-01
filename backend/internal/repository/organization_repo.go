@@ -156,6 +156,31 @@ func (r *organizationRepository) ListForUser(ctx context.Context, userID int64) 
 	return items, rows.Err()
 }
 
+// ListOrganizationsOfUserForAdmin 后台用：返回该用户的全部团队成员记录（不按状态过滤），
+// 让管理员能看到已停用 / 已移除成员、已删除团队的情况。只读。
+func (r *organizationRepository) ListOrganizationsOfUserForAdmin(ctx context.Context, userID int64) ([]service.AdminUserOrganization, error) {
+	rows, err := r.db.QueryContext(ctx, `SELECT o.id,o.name,o.owner_user_id,m.role,m.status,o.status,
+		COALESCE(o.display_balance,0),COALESCE(o.frozen_display_balance,0),o.seat_limit,
+		(SELECT COUNT(*) FROM organization_members sm WHERE sm.organization_id=o.id AND sm.status='active'),
+		m.joined_at
+		FROM organization_members m JOIN organizations o ON o.id=m.organization_id
+		WHERE m.user_id=$1 ORDER BY o.created_at, o.id`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []service.AdminUserOrganization{}
+	for rows.Next() {
+		var item service.AdminUserOrganization
+		if err := rows.Scan(&item.OrganizationID, &item.Name, &item.OwnerUserID, &item.Role, &item.MemberStatus, &item.OrganizationStatus,
+			&item.DisplayBalance, &item.FrozenDisplayBalance, &item.SeatLimit, &item.SeatUsed, &item.JoinedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, item)
+	}
+	return items, rows.Err()
+}
+
 func (r *organizationRepository) GetForUser(ctx context.Context, organizationID, userID int64) (*service.Organization, error) {
 	var item service.Organization
 	err := r.db.QueryRowContext(ctx, `SELECT o.id,o.name,o.owner_user_id,o.status,o.seat_limit,

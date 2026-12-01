@@ -195,10 +195,23 @@ export const KUAISHOU_FIXED_MODEL = 'kling-v3'
 export const MAI_TOKEN_SEEDANCE_FIXED_MODEL = 'sdtj-2.5-480p'
 // The name shown to clients; the fixed model above is only what the upstream knows.
 export const MAI_TOKEN_SEEDANCE_PUBLIC_MODEL = 'Seedance2.5-480全参'
+// Every model of the Mai Token platform: the name clients see (from) and the id the upstream knows (to).
+// The five sdj-* Seedance models are shown under Seedance names because downstream filters drop "sdj";
+// the two Wan models keep their ids. Keep in step with maiTokenModels in pp_video_mai_token_model.go.
+export const MAI_TOKEN_SEEDANCE_MODELS = [
+  { label: 'Mai Token Seedance 2.5 480p', from: MAI_TOKEN_SEEDANCE_PUBLIC_MODEL, to: MAI_TOKEN_SEEDANCE_FIXED_MODEL },
+  { label: 'Mai Token Seedance 2.0 Fast', from: 'Seedance2.0-fast', to: 'sdj-2.0-fast' },
+  { label: 'Mai Token Seedance 2.0 Mini', from: 'Seedance2.0-mini', to: 'sdj-2.0-mini' },
+  { label: 'Mai Token Seedance 2.0', from: 'Seedance2.0', to: 'sdj-2.0' },
+  { label: 'Mai Token Seedance 2.5', from: 'Seedance2.5', to: 'sdj-2.5' },
+  { label: 'Mai Token Seedance 2.5 Flash', from: 'Seedance2.5-flash-M', to: 'sdj-2.5-flash' },
+  { label: 'Mai Token Wan3.0 Video', from: 'wan3.0-video', to: 'wan3.0-video' },
+  { label: 'Mai Token Wan3.0 Video Prime', from: 'wan3.0-video-prime', to: 'wan3.0-video-prime' }
+] as const
 const klingModels: string[] = []
 const happyHourseModels: string[] = []
 const seedanceModels: string[] = []
-const maiTokenSeedanceModels = [MAI_TOKEN_SEEDANCE_PUBLIC_MODEL]
+const maiTokenSeedanceModels: string[] = MAI_TOKEN_SEEDANCE_MODELS.map(model => model.from)
 const bytedanceModels = [...BYTEDANCE_FIXED_MODELS]
 const wan3Models = [...WAN3_FIXED_MODELS]
 const minimaxH3Models = [MINIMAX_H3_FIXED_MODEL, MINIMAX_HAILUO_23_FIXED_MODEL]
@@ -502,6 +515,11 @@ export function getModelsByPlatform(platform: string): string[] {
     case 'xm-seedance':
     case 'naiwa-seedance':
     case 'v6k-seedance':
+    case 'fox-seedance':
+    case 'shuikule-seedance':
+    case 'jyy-seedance':
+    case 'even-seedance':
+    case 'drama-seedance':
       return []
     case 'mai-token-seedance':
       return maiTokenSeedanceModels
@@ -563,12 +581,12 @@ export function getPresetMappingsByPlatform(platform: string) {
     ]
   }
   if (platform === 'mai-token-seedance') {
-    return [{
-      label: 'Mai Token Seedance 2.5 480p',
-      from: MAI_TOKEN_SEEDANCE_PUBLIC_MODEL,
-      to: MAI_TOKEN_SEEDANCE_FIXED_MODEL,
+    return MAI_TOKEN_SEEDANCE_MODELS.map(model => ({
+      label: model.label,
+      from: model.from,
+      to: model.to,
       color: 'bg-cyan-100 text-cyan-700 hover:bg-cyan-200 dark:bg-cyan-900/30 dark:text-cyan-400'
-    }]
+    }))
   }
   if (platform === 'bytedance') {
     return BYTEDANCE_FIXED_MODELS.map(model => ({
@@ -663,7 +681,7 @@ export function getPresetMappingsByPlatform(platform: string) {
 	platform === 'xingapi-seedance' ||
     platform === 'jijiu-seedance' ||
     platform === 'miaowu-seedance' ||
-    platform === 'paisio-seedance' || platform === 'apophis-seedance' || platform === 'xsn-seedance' || platform === 'fengyue-seedance' || platform === 'hongpei-seedance' || platform === 'vshi-seedance' || platform === 'huahuo-seedance' || platform === 'zexi-seedance' || platform === 'xm-seedance' || platform === 'naiwa-seedance' || platform === 'v6k-seedance' ||
+    platform === 'paisio-seedance' || platform === 'apophis-seedance' || platform === 'xsn-seedance' || platform === 'fengyue-seedance' || platform === 'hongpei-seedance' || platform === 'vshi-seedance' || platform === 'huahuo-seedance' || platform === 'zexi-seedance' || platform === 'xm-seedance' || platform === 'naiwa-seedance' || platform === 'v6k-seedance' || platform === 'fox-seedance' || platform === 'shuikule-seedance' || platform === 'jyy-seedance' || platform === 'even-seedance' || platform === 'drama-seedance' ||
     platform === 'kyy-wan' ||
     platform === 'opone'
   ) return []

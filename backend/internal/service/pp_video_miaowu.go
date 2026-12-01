@@ -144,8 +144,10 @@ var miaowuSeedanceModels = []jijiuModelSpec{
 	{
 		// Added 2026-11-18. 480p or 720p (720p when omitted: my assumption, the operator did not
 		// say); 4-30 seconds; 30 images, 10 reference videos, 10 audios. Billed per request, with the
-		// price depending on the resolution (480p 10 credits, 720p 19 credits), so the channel price
-		// has one per-request tier per resolution.
+		// price depending on the resolution (480p 15 credits since 2026-11-30, 10 before; 720p 19
+		// credits), so the channel price has one per-request tier per resolution. The upstream's rule
+		// that reference videos are no longer than the output is NOT checked here (the gateway cannot
+		// see the length of a reference video); the upstream refuses such a request.
 		Name: "seedance-2.5-tj", MinSeconds: 4, MaxSeconds: 30,
 		Resolutions: []string{"480p", "720p"}, DefaultResolution: "720p", ForwardResolution: true,
 		MaxImages: 30, MaxVideos: 10, MaxAudios: 10,
@@ -177,6 +179,26 @@ var miaowuSeedanceModels = []jijiuModelSpec{
 		Name: "doubao-seedance-2.0-mini", MinSeconds: 5, MaxSeconds: 15,
 		Resolutions: []string{"720p"}, ForwardResolution: true,
 		MaxImages: 9, MaxVideos: 0, MaxAudios: 0,
+		ImageField: "image_urls", VideoField: "video_urls", AudioField: "audio_urls", RatioField: "ratio",
+	},
+	{
+		// Added 2026-11-26. 720p only; 4-15 seconds (4, not 5 as for the other 2.0 models: the
+		// operator's text says 4~15); 9 images, no reference videos, 3 audios. Billed per request
+		// (11 credits, whatever the length), so the channel price is one default price. The aspect
+		// ratios the operator listed (16:9, 9:16, 1:1, 4:3, 3:4, 21:9) are not enforced per model,
+		// as for every other model of this platform.
+		Name: "seedance-2.0-fast-slow", MinSeconds: 4, MaxSeconds: 15,
+		Resolutions: []string{"720p"}, ForwardResolution: true,
+		MaxImages: 9, MaxVideos: 0, MaxAudios: 3,
+		ImageField: "image_urls", VideoField: "video_urls", AudioField: "audio_urls", RatioField: "ratio",
+	},
+	{
+		// Added 2026-11-26. The same limits as seedance-2.0-fast-slow (720p only; 4-15 seconds; 9
+		// images, no reference videos, 3 audios), billed per request (5 credits). Not to be confused
+		// with doubao-seedance-2.0-mini (no audios, 3.5 credits) or seedance-2.0-mini-tj.
+		Name: "seedance-2.0-mini", MinSeconds: 4, MaxSeconds: 15,
+		Resolutions: []string{"720p"}, ForwardResolution: true,
+		MaxImages: 9, MaxVideos: 0, MaxAudios: 3,
 		ImageField: "image_urls", VideoField: "video_urls", AudioField: "audio_urls", RatioField: "ratio",
 	},
 	{

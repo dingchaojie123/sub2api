@@ -1023,7 +1023,7 @@
             {{
               t(
                 videoPricingI18nKey(
-				  createForm.platform === "ctmo-seedance" || createForm.platform === "xingapi-seedance" || createForm.platform === "jijiu-seedance" || createForm.platform === "miaowu-seedance" || createForm.platform === "paisio-seedance" || createForm.platform === "apophis-seedance" || createForm.platform === "xsn-seedance" || createForm.platform === "fengyue-seedance" || createForm.platform === "hongpei-seedance" || createForm.platform === "vshi-seedance" || createForm.platform === "huahuo-seedance" || createForm.platform === "zexi-seedance" || createForm.platform === "xm-seedance" || createForm.platform === "naiwa-seedance" || createForm.platform === "v6k-seedance" || createForm.platform === "kyy-wan" || createForm.platform === "mai-token-seedance" || createForm.platform === "seedance-hub" || createForm.platform === "guangying" || createForm.platform === "opone"
+				  createForm.platform === "ctmo-seedance" || createForm.platform === "xingapi-seedance" || createForm.platform === "jijiu-seedance" || createForm.platform === "miaowu-seedance" || createForm.platform === "paisio-seedance" || createForm.platform === "apophis-seedance" || createForm.platform === "xsn-seedance" || createForm.platform === "fengyue-seedance" || createForm.platform === "hongpei-seedance" || createForm.platform === "vshi-seedance" || createForm.platform === "huahuo-seedance" || createForm.platform === "zexi-seedance" || createForm.platform === "xm-seedance" || createForm.platform === "naiwa-seedance" || createForm.platform === "v6k-seedance" || createForm.platform === "fox-seedance" || createForm.platform === "shuikule-seedance" || createForm.platform === "jyy-seedance" || createForm.platform === "even-seedance" || createForm.platform === "drama-seedance" || createForm.platform === "kyy-wan" || createForm.platform === "mai-token-seedance" || createForm.platform === "seedance-hub" || createForm.platform === "guangying" || createForm.platform === "opone"
                     ? "ctmoDescription"
                     : isPPVideoPricingPlatform(createForm.platform)
                       ? "ppDescription"
@@ -2559,7 +2559,7 @@
             {{
               t(
                 videoPricingI18nKey(
-				  editForm.platform === "ctmo-seedance" || editForm.platform === "xingapi-seedance" || editForm.platform === "jijiu-seedance" || editForm.platform === "miaowu-seedance" || editForm.platform === "paisio-seedance" || editForm.platform === "apophis-seedance" || editForm.platform === "xsn-seedance" || editForm.platform === "fengyue-seedance" || editForm.platform === "hongpei-seedance" || editForm.platform === "vshi-seedance" || editForm.platform === "huahuo-seedance" || editForm.platform === "zexi-seedance" || editForm.platform === "xm-seedance" || editForm.platform === "naiwa-seedance" || editForm.platform === "v6k-seedance" || editForm.platform === "kyy-wan" || editForm.platform === "mai-token-seedance" || editForm.platform === "seedance-hub" || editForm.platform === "guangying" || editForm.platform === "opone"
+				  editForm.platform === "ctmo-seedance" || editForm.platform === "xingapi-seedance" || editForm.platform === "jijiu-seedance" || editForm.platform === "miaowu-seedance" || editForm.platform === "paisio-seedance" || editForm.platform === "apophis-seedance" || editForm.platform === "xsn-seedance" || editForm.platform === "fengyue-seedance" || editForm.platform === "hongpei-seedance" || editForm.platform === "vshi-seedance" || editForm.platform === "huahuo-seedance" || editForm.platform === "zexi-seedance" || editForm.platform === "xm-seedance" || editForm.platform === "naiwa-seedance" || editForm.platform === "v6k-seedance" || editForm.platform === "fox-seedance" || editForm.platform === "shuikule-seedance" || editForm.platform === "jyy-seedance" || editForm.platform === "even-seedance" || editForm.platform === "drama-seedance" || editForm.platform === "kyy-wan" || editForm.platform === "mai-token-seedance" || editForm.platform === "seedance-hub" || editForm.platform === "guangying" || editForm.platform === "opone"
                     ? "ctmoDescription"
                     : isPPVideoPricingPlatform(editForm.platform)
                       ? "ppDescription"
@@ -3914,6 +3914,11 @@ const platformOptions = computed(() => [
     { value: "xm-seedance", label: "XM Seedance" },
     { value: "naiwa-seedance", label: "奶蛙 Seedance" },
     { value: "v6k-seedance", label: "V6K Seedance" },
+    { value: "fox-seedance", label: "狐AI Seedance" },
+    { value: "shuikule-seedance", label: "Shuikule Seedance" },
+    { value: "jyy-seedance", label: "JYY Seedance" },
+    { value: "even-seedance", label: "Even Seedance" },
+    { value: "drama-seedance", label: "Drama Seedance" },
   { value: "mai-token-seedance", label: "Mai Token Seedance" },
   { value: "seedance-hub", label: "Seedance 综合（聚合分组）" },
   { value: "guangying", label: "光影 AI Seedance" },
@@ -3962,6 +3967,11 @@ const platformFilterOptions = computed(() => [
     { value: "xm-seedance", label: "XM Seedance" },
     { value: "naiwa-seedance", label: "奶蛙 Seedance" },
     { value: "v6k-seedance", label: "V6K Seedance" },
+    { value: "fox-seedance", label: "狐AI Seedance" },
+    { value: "shuikule-seedance", label: "Shuikule Seedance" },
+    { value: "jyy-seedance", label: "JYY Seedance" },
+    { value: "even-seedance", label: "Even Seedance" },
+    { value: "drama-seedance", label: "Drama Seedance" },
   { value: "mai-token-seedance", label: "Mai Token Seedance" },
   { value: "seedance-hub", label: "Seedance 综合（聚合分组）" },
   { value: "guangying", label: "光影 AI Seedance" },

@@ -4,12 +4,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/logger"
+	"github.com/tidwall/gjson"
+	"github.com/tidwall/sjson"
 	"go.uber.org/zap"
 )
 
@@ -63,14 +67,43 @@ func (s *OpenAIGatewayService) ppVideoLineRouteRepo() (PPVideoLineRouteRepositor
 	return repo, nil
 }
 
+// PPVideoLineRouteShortRule is the second target of a route: the requests that state a length of
+// at most MaxSeconds are served by TargetLineName. The zero value means the route has none.
+type PPVideoLineRouteShortRule struct {
+	TargetLineName string
+	MaxSeconds     int
+}
+
+// PPVideoLineRouteShortRuleRepository is the optional capability that stores a short rule with a
+// route (migrations 237 / 238). A repository without it can only store routes that serve every
+// request through one target.
+type PPVideoLineRouteShortRuleRepository interface {
+	// ListPPVideoLineRouteShortRules returns the short rule of every route of a group, line name ->
+	// rule, the zero rule for a route without one. Every route of the group is listed.
+	ListPPVideoLineRouteShortRules(ctx context.Context, groupID int64) (map[string]PPVideoLineRouteShortRule, error)
+	// SetPPVideoLineRouteWithShortRule creates or replaces a route together with its short rule (the
+	// zero rule = none) in one write. targetLineName equals lineName when the line is not switched as
+	// a whole.
+	SetPPVideoLineRouteWithShortRule(ctx context.Context, groupID int64, lineName, targetLineName string, rule PPVideoLineRouteShortRule) error
+}
+
+// ppVideoLineRouteMaxSecondsLimit is the largest length limit an operator can set. It only guards
+// against a typo; no Seedance line accepts requests anywhere near it.
+const ppVideoLineRouteMaxSecondsLimit = 600
+
 // The routes of a group are read on every submission, so they are cached for a few seconds. A
 // write through this service drops the entry of its group at once; another instance sees the
 // change after the TTL.
 const ppVideoLineRouteCacheTTL = 5 * time.Second
 
 type ppVideoLineRouteCacheEntry struct {
-	routes  map[string]string // seedanceHubKey(line name) -> target line name
-	expires time.Time
+	// routes: seedanceHubKey(line name) -> line 1, the target of every request that no short rule
+	// takes. It is the line itself when the line is not switched as a whole.
+	routes map[string]string
+	// shortRules is the short rule of a route, under the same key; a missing key or the zero rule
+	// means the route has none.
+	shortRules map[string]PPVideoLineRouteShortRule
+	expires    time.Time
 }
 
 var ppVideoLineRouteCache = struct {
@@ -142,63 +175,157 @@ func (s *OpenAIGatewayService) SetPPVideoLineRoutesEnabled(ctx context.Context, 
 	return nil
 }
 
-func (s *OpenAIGatewayService) ppVideoLineRoutes(ctx context.Context, groupID int64) (map[string]string, error) {
+// ppVideoLineRoutesFromStored keys the stored routes by the lowercase current name of their line. A
+// route saved under an earlier name of a renamed line (LegacyNames) still applies to that line; when
+// both an old and a current row exist the current one wins.
+func ppVideoLineRoutesFromStored(stored map[string]string) map[string]string {
+	return ppVideoLineRouteKeyedByCurrentName(stored)
+}
+
+// ppVideoLineRouteKeyedByCurrentName is the rule above for any per-row value, so that the target
+// and the length limit of a line always come from the same row.
+func ppVideoLineRouteKeyedByCurrentName[V any](stored map[string]V) map[string]V {
+	routes := make(map[string]V, len(stored))
+	for pass := 0; pass < 2; pass++ {
+		for name, value := range stored {
+			key := seedanceHubKey(name)
+			current := key
+			if line, ok := SeedanceHubLineByName(name); ok {
+				current = seedanceHubKey(line.Name)
+			}
+			isCurrent := key == current
+			if (pass == 0) == isCurrent {
+				continue // pass 0 takes the earlier-name rows, pass 1 the current-name rows
+			}
+			routes[current] = value
+		}
+	}
+	return routes
+}
+
+// ppVideoLineRouteShortRulesStored reads the short rules of a group's routes. A repository that
+// cannot store them has none; a read error is returned (the caller must not apply a route whose
+// short rule it could not read: the route would then serve requests the rule was meant to take).
+func ppVideoLineRouteShortRulesStored(ctx context.Context, repo PPVideoLineRouteRepository, groupID int64) (map[string]PPVideoLineRouteShortRule, error) {
+	ruleRepo, ok := repo.(PPVideoLineRouteShortRuleRepository)
+	if !ok {
+		return map[string]PPVideoLineRouteShortRule{}, nil
+	}
+	stored, err := ruleRepo.ListPPVideoLineRouteShortRules(ctx, groupID)
+	if err != nil {
+		return nil, err
+	}
+	return ppVideoLineRouteKeyedByCurrentName(stored), nil
+}
+
+func (s *OpenAIGatewayService) ppVideoLineRoutes(ctx context.Context, groupID int64) (ppVideoLineRouteCacheEntry, error) {
 	now := time.Now()
 	ppVideoLineRouteCache.RLock()
 	entry, ok := ppVideoLineRouteCache.entries[groupID]
 	ppVideoLineRouteCache.RUnlock()
 	if ok && now.Before(entry.expires) {
-		return entry.routes, nil
+		return entry, nil
 	}
 	repo, err := s.ppVideoLineRouteRepo()
 	if err != nil {
-		return nil, err
+		return ppVideoLineRouteCacheEntry{}, err
 	}
 	stored, err := repo.ListPPVideoLineRoutes(ctx, groupID)
 	if err != nil {
-		return nil, err
+		return ppVideoLineRouteCacheEntry{}, err
 	}
-	routes := make(map[string]string, len(stored))
-	for line, target := range stored {
-		routes[seedanceHubKey(line)] = target
+	shortRules, err := ppVideoLineRouteShortRulesStored(ctx, repo, groupID)
+	if err != nil {
+		return ppVideoLineRouteCacheEntry{}, err
+	}
+	entry = ppVideoLineRouteCacheEntry{
+		routes:     ppVideoLineRoutesFromStored(stored),
+		shortRules: shortRules,
+		expires:    now.Add(ppVideoLineRouteCacheTTL),
 	}
 	ppVideoLineRouteCache.Lock()
-	ppVideoLineRouteCache.entries[groupID] = ppVideoLineRouteCacheEntry{routes: routes, expires: now.Add(ppVideoLineRouteCacheTTL)}
+	ppVideoLineRouteCache.entries[groupID] = entry
 	ppVideoLineRouteCache.Unlock()
-	return routes, nil
+	return entry, nil
 }
 
-// ResolvePPVideoLineRoute returns the line that serves `line` for the requests of a group, and
-// true, when the group has a valid route for it. A missing route, an unknown or incompatible
-// target and every storage error mean "the line serves itself": a routing problem must never
-// make a request fail that would have worked without routing.
-func (s *OpenAIGatewayService) ResolvePPVideoLineRoute(ctx context.Context, groupID *int64, line SeedanceHubLine) (SeedanceHubLine, bool) {
-	if s == nil || groupID == nil || *groupID <= 0 {
+// ppVideoLineRouteTarget resolves the name of a route target. A target that is unknown, is the line
+// itself or is of another version is ignored (logged): the line then serves itself.
+func ppVideoLineRouteTarget(groupID int64, line SeedanceHubLine, targetName string) (SeedanceHubLine, bool) {
+	target, ok := SeedanceHubLineByName(targetName)
+	if !ok || target.Name == line.Name || target.Version != line.Version {
+		logger.L().Warn("pp_video.line_route_ignored",
+			zap.Int64("group_id", groupID), zap.String("line", line.Name), zap.String("target", targetName))
 		return SeedanceHubLine{}, false
+	}
+	return target, true
+}
+
+// ResolvePPVideoLineRouteCandidates returns the lines that may serve a request for `line` in a group,
+// in the order to try them, or nil when the line serves itself. A request that states a length
+// (durationMilliseconds > 0) within the route's short rule is offered to the short target first; then
+// comes the route's own target (line 1), unless that is the line itself. A missing route, an unknown
+// or incompatible target and every storage error leave out the target concerned: a routing problem
+// must never make a request fail that would have worked without routing.
+func (s *OpenAIGatewayService) ResolvePPVideoLineRouteCandidates(ctx context.Context, groupID *int64, line SeedanceHubLine, durationMilliseconds int64) []SeedanceHubLine {
+	if s == nil || groupID == nil || *groupID <= 0 {
+		return nil
 	}
 	if !s.PPVideoLineRoutesEnabled(ctx) {
-		return SeedanceHubLine{}, false
+		return nil
 	}
-	routes, err := s.ppVideoLineRoutes(ctx, *groupID)
+	set, err := s.ppVideoLineRoutes(ctx, *groupID)
 	if err != nil {
 		if !errors.Is(err, errPPVideoLineRouteRepositoryMissing) {
 			logger.L().Warn("pp_video.line_route_lookup_failed",
 				zap.Int64("group_id", *groupID), zap.String("line", line.Name), zap.Error(err))
 		}
-		return SeedanceHubLine{}, false
+		return nil
 	}
-	targetName, ok := routes[seedanceHubKey(line.Name)]
+	key := seedanceHubKey(line.Name)
+	targetName, ok := set.routes[key]
 	if !ok {
-		return SeedanceHubLine{}, false
+		return nil
 	}
-	target, ok := SeedanceHubLineByName(targetName)
-	if !ok || target.Name == line.Name || target.Version != line.Version {
-		logger.L().Warn("pp_video.line_route_ignored",
-			zap.Int64("group_id", *groupID), zap.String("line", line.Name), zap.String("target", targetName))
-		return SeedanceHubLine{}, false
+	var candidates []SeedanceHubLine
+	if rule := set.shortRules[key]; rule.TargetLineName != "" && rule.MaxSeconds > 0 &&
+		ppVideoLineRouteWithinLimit(durationMilliseconds, rule.MaxSeconds) {
+		if short, ok := ppVideoLineRouteTarget(*groupID, line, rule.TargetLineName); ok {
+			candidates = append(candidates, short)
+		}
 	}
-	return target, true
+	if seedanceHubKey(targetName) != key {
+		if target, ok := ppVideoLineRouteTarget(*groupID, line, targetName); ok &&
+			(len(candidates) == 0 || candidates[0].Name != target.Name) {
+			candidates = append(candidates, target)
+		}
+	}
+	return candidates
 }
+
+// ResolvePPVideoLineRoute returns the line that serves `line` for the requests of a group, and
+// true, when the group has a valid route for it. The length of the request is not known here, so a
+// short rule does not apply; use ResolvePPVideoLineRouteCandidates for a request whose length is known.
+func (s *OpenAIGatewayService) ResolvePPVideoLineRoute(ctx context.Context, groupID *int64, line SeedanceHubLine) (SeedanceHubLine, bool) {
+	return s.ResolvePPVideoLineRouteForDuration(ctx, groupID, line, 0)
+}
+
+// ResolvePPVideoLineRouteForDuration is the first line ResolvePPVideoLineRouteCandidates offers.
+func (s *OpenAIGatewayService) ResolvePPVideoLineRouteForDuration(ctx context.Context, groupID *int64, line SeedanceHubLine, durationMilliseconds int64) (SeedanceHubLine, bool) {
+	candidates := s.ResolvePPVideoLineRouteCandidates(ctx, groupID, line, durationMilliseconds)
+	if len(candidates) == 0 {
+		return SeedanceHubLine{}, false
+	}
+	return candidates[0], true
+}
+
+// ppVideoLineRouteWithinLimit reports whether a request of the given length (milliseconds; <= 0 is
+// unknown) is at most limitSeconds long. An unknown length is never within a limit, and 15.5 s is
+// longer than a 15 s limit.
+func ppVideoLineRouteWithinLimit(durationMilliseconds int64, limitSeconds int) bool {
+	return durationMilliseconds > 0 && durationMilliseconds <= int64(limitSeconds)*1000
+}
+
 
 // PPVideoRoutedRequest is a client request prepared for the line it is routed to.
 type PPVideoRoutedRequest struct {
@@ -207,13 +334,66 @@ type PPVideoRoutedRequest struct {
 	PipelineBody []byte
 	Body         []byte
 	Public       PPVideoPublicRequest
+	// PaddedFromSeconds / PaddedToSeconds are set when the request asked for fewer seconds than the
+	// target line accepts and was lengthened to the target's minimum. The client is still billed for
+	// the seconds it asked for; the extra seconds the upstream produces are the operator's cost.
+	PaddedFromSeconds int
+	PaddedToSeconds   int
+}
+
+// ppVideoRouteDurationKeys are the top-level fields a request states its length in, in the order
+// the billing metadata reads them.
+var ppVideoRouteDurationKeys = []string{"duration", "duration_seconds", "seconds"}
+
+// padPPVideoRoutedDuration lengthens a request that is shorter than the target line's minimum
+// length to that minimum, so that a line route can also carry short requests. It only touches a
+// whole-second length stated in one of the top-level duration fields, and only when the target has
+// a continuous range of lengths (a target with a fixed set of lengths is left alone: which length
+// to round to is not obvious). It returns the body unchanged and from == to == 0 otherwise; the
+// target's own validation then decides as before.
+func padPPVideoRoutedDuration(target SeedanceHubLine, body []byte) (padded []byte, from, to int) {
+	duration := PPVideoCapabilitiesForModel(PlatformSeedanceHub, target.Name).Duration
+	if duration == nil || duration.Min <= 0 || len(duration.Values) > 0 {
+		return body, 0, 0
+	}
+	for _, key := range ppVideoRouteDurationKeys {
+		value := gjson.GetBytes(body, key)
+		if !value.Exists() || value.Type == gjson.Null {
+			continue
+		}
+		var seconds float64
+		switch value.Type {
+		case gjson.Number:
+			seconds = value.Float()
+		case gjson.String:
+			parsed, err := strconv.ParseFloat(strings.TrimSpace(value.String()), 64)
+			if err != nil {
+				return body, 0, 0
+			}
+			seconds = parsed
+		default:
+			return body, 0, 0
+		}
+		// Only whole seconds below the target's minimum are lengthened ("auto" -1, fractions and
+		// anything at or above the minimum are left to the target's validation).
+		if seconds <= 0 || seconds != math.Trunc(seconds) || int(seconds) >= duration.Min {
+			return body, 0, 0
+		}
+		next, err := sjson.SetBytes(body, key, duration.Min)
+		if err != nil {
+			return body, 0, 0
+		}
+		return next, int(seconds), duration.Min
+	}
+	return body, 0, 0
 }
 
 // PreparePPVideoRoutedRequest prepares the client's original request body for the target line of
 // a route: the `model` is rewritten to the name the target platform accepts, a v2 (unified)
-// request is translated for that platform, and the platform's own request preparation and
-// billing metadata validation run. A non-nil error (with a short reason) means the target cannot
-// take this particular request; the caller then serves the line the client asked for instead.
+// request is translated for that platform, a request shorter than the target's minimum length is
+// lengthened to it, and the platform's own request preparation and billing metadata validation
+// run. A non-nil error (with a short reason) means the target cannot take this particular request;
+// the caller then serves the line the client asked for instead.
 func PreparePPVideoRoutedRequest(target SeedanceHubLine, operation PPVideoOperation, originalBody []byte, unified bool) (*PPVideoRoutedRequest, string, error) {
 	pipelineBody := ReplaceModelInBody(originalBody, target.Model)
 	if unified {
@@ -223,6 +403,7 @@ func PreparePPVideoRoutedRequest(target SeedanceHubLine, operation PPVideoOperat
 		}
 		pipelineBody = translated
 	}
+	pipelineBody, paddedFrom, paddedTo := padPPVideoRoutedDuration(target, pipelineBody)
 	body, public, err := PreparePPVideoRequestBody(target.Platform, operation, pipelineBody)
 	if err != nil {
 		return nil, "prepare", err
@@ -230,7 +411,10 @@ func PreparePPVideoRoutedRequest(target SeedanceHubLine, operation PPVideoOperat
 	if meta := PPVideoBillingMetadataFromRequest(target.Platform, body); meta.ValidationError != nil {
 		return nil, "billing_metadata", meta.ValidationError
 	}
-	return &PPVideoRoutedRequest{Line: target, Platform: target.Platform, PipelineBody: pipelineBody, Body: body, Public: public}, "", nil
+	return &PPVideoRoutedRequest{
+		Line: target, Platform: target.Platform, PipelineBody: pipelineBody, Body: body, Public: public,
+		PaddedFromSeconds: paddedFrom, PaddedToSeconds: paddedTo,
+	}, "", nil
 }
 
 // PPVideoLineRouteLine is one line of a group in the admin view.
@@ -249,6 +433,14 @@ type PPVideoLineRouteLine struct {
 	// is 0 when the route is broken (the target lost its accounts); such a route is skipped at
 	// request time only if the target does not exist, so a broken one is shown to the operator.
 	TargetAccounts int `json:"target_accounts"`
+	// ShortTargetLineName is the line that serves this line's short requests, those that state a
+	// length of at most MaxDurationSeconds; empty = no short rule. Requests that are longer (or state
+	// no length) go to TargetLineName, or stay on the line itself when that is empty.
+	ShortTargetLineName string `json:"short_target_line_name"`
+	// ShortTargetAccounts is how many schedulable accounts of the group serve the short target.
+	ShortTargetAccounts int `json:"short_target_accounts"`
+	// MaxDurationSeconds is the length limit of the short rule; 0 = no short rule.
+	MaxDurationSeconds int `json:"max_duration_seconds"`
 	// Candidates are the lines the operator can route this line to: visible lines of the same
 	// version that the group has schedulable accounts for.
 	Candidates []PPVideoLineRouteCandidate `json:"candidates"`
@@ -259,6 +451,12 @@ type PPVideoLineRouteCandidate struct {
 	LineName string `json:"line_name"`
 	Platform string `json:"platform"`
 	Accounts int    `json:"accounts"`
+	// Duration and Resolutions are what the target line accepts. A request outside them cannot be
+	// run by the target; it is served by the line the client asked for instead (the route is
+	// skipped for that request), so the operator needs to see the limits when choosing a target.
+	// Omitted when the line's limits are not known.
+	Duration    *PPVideoDurationRange `json:"duration,omitempty"`
+	Resolutions []string              `json:"resolutions,omitempty"`
 }
 
 // ppVideoGroupServedLines counts, per line name, the schedulable accounts that serve the line. An
@@ -333,15 +531,21 @@ func (s *OpenAIGatewayService) GetPPVideoLineRoutesForAdmin(ctx context.Context,
 		return nil, err
 	}
 	served := ppVideoGroupServedLines(accounts)
-	routes := make(map[string]string, len(stored))
-	for line, target := range stored {
-		routes[seedanceHubKey(line)] = target
+	routes := ppVideoLineRoutesFromStored(stored)
+	shortRules, err := ppVideoLineRouteShortRulesStored(ctx, repo, groupID)
+	if err != nil {
+		return nil, err
 	}
 
 	all := SeedanceHubLines()
 	lines := make([]PPVideoLineRouteLine, 0, len(served)+len(routes))
 	for _, line := range all {
-		target := routes[seedanceHubKey(line.Name)]
+		key := seedanceHubKey(line.Name)
+		target, hasRoute := routes[key]
+		// A route whose target is the line itself carries only a short rule: line 1 is "not switched".
+		if seedanceHubKey(target) == key {
+			target = ""
+		}
 		// A line is listed when the group serves it (visible lines only) or it already has a route
 		// (so the operator can always see and remove it). An ordinary group lists only the lines of
 		// its own platform as lines to route: the accounts of other platforms it holds are backups,
@@ -349,7 +553,7 @@ func (s *OpenAIGatewayService) GetPPVideoLineRoutesForAdmin(ctx context.Context,
 		if !ppVideoLineRouteGroupOwnsLine(groupPlatform, line) {
 			continue
 		}
-		if (line.Hidden || served[line.Name] == 0) && target == "" {
+		if (line.Hidden || served[line.Name] == 0) && !hasRoute {
 			continue
 		}
 		item := PPVideoLineRouteLine{
@@ -368,12 +572,22 @@ func (s *OpenAIGatewayService) GetPPVideoLineRoutesForAdmin(ctx context.Context,
 				item.TargetAccounts = served[targetLine.Name]
 			}
 		}
+		if rule := shortRules[key]; rule.TargetLineName != "" {
+			item.ShortTargetLineName = rule.TargetLineName
+			item.MaxDurationSeconds = rule.MaxSeconds
+			if shortLine, ok := SeedanceHubLineByName(rule.TargetLineName); ok {
+				item.ShortTargetLineName = shortLine.Name
+				item.ShortTargetAccounts = served[shortLine.Name]
+			}
+		}
 		for _, candidate := range all {
 			if candidate.Hidden || candidate.Name == line.Name || candidate.Version != line.Version || served[candidate.Name] == 0 {
 				continue
 			}
+			capabilities := PPVideoCapabilitiesForModel(PlatformSeedanceHub, candidate.Name)
 			item.Candidates = append(item.Candidates, PPVideoLineRouteCandidate{
 				LineName: candidate.Name, Platform: candidate.Platform, Accounts: served[candidate.Name],
+				Duration: capabilities.Duration, Resolutions: capabilities.Resolutions,
 			})
 		}
 		lines = append(lines, item)
@@ -383,8 +597,32 @@ func (s *OpenAIGatewayService) GetPPVideoLineRoutesForAdmin(ctx context.Context,
 
 // SetPPVideoLineRoute points a line of a group at another line. An empty target removes the
 // route. The target must be a visible line of the same version that the group has schedulable
-// accounts for.
+// accounts for. The route serves every request of the line.
 func (s *OpenAIGatewayService) SetPPVideoLineRoute(ctx context.Context, groupID int64, lineName, targetLineName string) error {
+	return s.SetPPVideoLineRouteWithShortRule(ctx, groupID, lineName, targetLineName, "", 0)
+}
+
+// SetPPVideoLineRouteWithShortRule sets the route of a line with up to two targets:
+//
+//   - targetLineName ("line 1") serves every request of the line that the short rule does not take;
+//     empty (or the line itself) leaves those requests on the line itself;
+//   - shortTargetLineName ("line 2") serves the requests that state a length of at most maxSeconds
+//     (1-600). A longer request, and one that does not state its length, goes to line 1.
+//
+// Typical use: a per-request line (up to 30 s) whose short requests go to a cheaper per-second line
+// while the customer is still billed on the line it asked for. With no short target the length
+// limit is ignored; with both targets empty the route is removed. Both targets are validated like
+// any route target: visible, of the line's version, and served by schedulable accounts of the group.
+func (s *OpenAIGatewayService) SetPPVideoLineRouteWithShortRule(ctx context.Context, groupID int64, lineName, targetLineName, shortTargetLineName string, maxSeconds int) error {
+	if maxSeconds < 0 || maxSeconds > ppVideoLineRouteMaxSecondsLimit {
+		return ppVideoLineRouteInvalid("max_duration_seconds must be between 1 and %d", ppVideoLineRouteMaxSecondsLimit)
+	}
+	shortTargetLineName = strings.TrimSpace(shortTargetLineName)
+	if shortTargetLineName == "" {
+		maxSeconds = 0
+	} else if maxSeconds == 0 {
+		return ppVideoLineRouteInvalid("max_duration_seconds is required with a short target (between 1 and %d)", ppVideoLineRouteMaxSecondsLimit)
+	}
 	repo, err := s.ppVideoLineRouteRepo()
 	if err != nil {
 		return err
@@ -394,7 +632,8 @@ func (s *OpenAIGatewayService) SetPPVideoLineRoute(ctx context.Context, groupID 
 		return err
 	}
 	line, known := SeedanceHubLineByName(lineName)
-	if strings.TrimSpace(targetLineName) == "" || (known && seedanceHubKey(targetLineName) == seedanceHubKey(line.Name)) {
+	targetIsSelf := strings.TrimSpace(targetLineName) == "" || (known && seedanceHubKey(targetLineName) == seedanceHubKey(line.Name))
+	if targetIsSelf && shortTargetLineName == "" {
 		// Removing a route needs no valid line: a route left behind by a line that has since left
 		// the line table can still be removed.
 		name := strings.TrimSpace(lineName)
@@ -403,6 +642,14 @@ func (s *OpenAIGatewayService) SetPPVideoLineRoute(ctx context.Context, groupID 
 		}
 		if err := repo.DeletePPVideoLineRoute(ctx, groupID, name); err != nil {
 			return err
+		}
+		if known {
+			// A route saved under an earlier name of the line would otherwise keep applying.
+			for _, legacy := range line.LegacyNames {
+				if err := repo.DeletePPVideoLineRoute(ctx, groupID, legacy); err != nil {
+					return err
+				}
+			}
 		}
 		invalidatePPVideoLineRouteCache(groupID)
 		return nil
@@ -413,28 +660,75 @@ func (s *OpenAIGatewayService) SetPPVideoLineRoute(ctx context.Context, groupID 
 	if !ppVideoLineRouteGroupOwnsLine(groupPlatform, line) {
 		return ppVideoLineRouteInvalid("line %q is not a line of a %s group", line.Name, groupPlatform)
 	}
-	target, ok := SeedanceHubLineByName(targetLineName)
-	if !ok {
-		return ppVideoLineRouteInvalid("unknown target line %q", strings.TrimSpace(targetLineName))
-	}
-	if target.Hidden {
-		return ppVideoLineRouteInvalid("target line %q is withdrawn from the site", target.Name)
-	}
-	if target.Version != line.Version {
-		return ppVideoLineRouteInvalid("a Seedance %s line cannot be routed to a Seedance %s line", line.Version, target.Version)
-	}
 	accounts, err := s.ppVideoLineRouteGroupAccounts(ctx, groupID)
 	if err != nil && !errors.Is(err, ErrNoAvailableAccounts) {
 		return err
 	}
-	if ppVideoGroupServedLines(accounts)[target.Name] == 0 {
-		return ppVideoLineRouteInvalid("the group has no schedulable account that serves %q: add an account of that platform to the group and map the model first", target.Name)
+	served := ppVideoGroupServedLines(accounts)
+	// A target must be a visible line of the same version that the group has schedulable accounts for.
+	validTarget := func(name string) (SeedanceHubLine, error) {
+		target, ok := SeedanceHubLineByName(name)
+		if !ok {
+			return SeedanceHubLine{}, ppVideoLineRouteInvalid("unknown target line %q", strings.TrimSpace(name))
+		}
+		if target.Hidden {
+			return SeedanceHubLine{}, ppVideoLineRouteInvalid("target line %q is withdrawn from the site", target.Name)
+		}
+		if target.Version != line.Version {
+			return SeedanceHubLine{}, ppVideoLineRouteInvalid("a Seedance %s line cannot be routed to a Seedance %s line", line.Version, target.Version)
+		}
+		if served[target.Name] == 0 {
+			return SeedanceHubLine{}, ppVideoLineRouteInvalid("the group has no schedulable account that serves %q: add an account of that platform to the group and map the model first", target.Name)
+		}
+		return target, nil
 	}
-	if err := repo.SetPPVideoLineRoute(ctx, groupID, line.Name, target.Name); err != nil {
+	storedTarget := line.Name // line 1 = the line itself: not switched as a whole
+	var target SeedanceHubLine
+	if !targetIsSelf {
+		if target, err = validTarget(targetLineName); err != nil {
+			return err
+		}
+		storedTarget = target.Name
+	}
+	var rule PPVideoLineRouteShortRule
+	if shortTargetLineName != "" {
+		short, err := validTarget(shortTargetLineName)
+		if err != nil {
+			return err
+		}
+		if short.Name == line.Name {
+			return ppVideoLineRouteInvalid("the short target must be a line other than %q itself", line.Name)
+		}
+		if !targetIsSelf && short.Name == target.Name {
+			return ppVideoLineRouteInvalid("the short target and the target are the same line %q: leave the short target empty", short.Name)
+		}
+		rule = PPVideoLineRouteShortRule{TargetLineName: short.Name, MaxSeconds: maxSeconds}
+	}
+	if err := s.storePPVideoLineRoute(ctx, repo, groupID, line.Name, storedTarget, rule); err != nil {
 		return err
+	}
+	for _, legacy := range line.LegacyNames {
+		// The new row replaces any row saved under an earlier name of the line.
+		if err := repo.DeletePPVideoLineRoute(ctx, groupID, legacy); err != nil {
+			return err
+		}
 	}
 	invalidatePPVideoLineRouteCache(groupID)
 	logger.L().Info("pp_video.line_route_set",
-		zap.Int64("group_id", groupID), zap.String("line", line.Name), zap.String("target", target.Name))
+		zap.Int64("group_id", groupID), zap.String("line", line.Name), zap.String("target", storedTarget),
+		zap.String("short_target", rule.TargetLineName), zap.Int("max_duration_seconds", rule.MaxSeconds))
 	return nil
+}
+
+// storePPVideoLineRoute writes a route with its short rule in one write. A repository that cannot
+// store a short rule refuses a route that has one rather than storing it without the rule, which
+// would send every request to the target.
+func (s *OpenAIGatewayService) storePPVideoLineRoute(ctx context.Context, repo PPVideoLineRouteRepository, groupID int64, lineName, targetName string, rule PPVideoLineRouteShortRule) error {
+	if ruleRepo, ok := repo.(PPVideoLineRouteShortRuleRepository); ok {
+		return ruleRepo.SetPPVideoLineRouteWithShortRule(ctx, groupID, lineName, targetName, rule)
+	}
+	if rule.TargetLineName != "" {
+		return ppVideoLineRouteInvalid("this deployment cannot store a short rule with a route")
+	}
+	return repo.SetPPVideoLineRoute(ctx, groupID, lineName, targetName)
 }

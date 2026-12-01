@@ -171,6 +171,42 @@ func (s *AccountTestService) FetchUpstreamSupportedModels(ctx context.Context, a
 		}
 		return v6kModelNames(), nil
 	}
+	if account.Platform == PlatformFoxSeedance {
+		// Local table, like XM: the three models whose limits are known, no request needed. Which of
+		// them a key may call depends on the key's group on the upstream, so the administrator removes
+		// the models the key cannot use from the whitelist.
+		if account.Type != AccountTypeAPIKey || strings.TrimSpace(account.GetOpenAIApiKey()) == "" {
+			return nil, newUpstreamModelSyncConfigError("Fox Seedance requires an API key account", nil)
+		}
+		return foxModelNames(), nil
+	}
+	if account.Platform == PlatformDramaSeedance {
+		// Local table, like XM: the three models whose limits are known, no request needed. Which of
+		// them a key may call depends on the key's group on the upstream, so the administrator removes
+		// the models the key cannot use from the whitelist.
+		if account.Type != AccountTypeAPIKey || strings.TrimSpace(account.GetOpenAIApiKey()) == "" {
+			return nil, newUpstreamModelSyncConfigError("Drama Seedance requires an API key account", nil)
+		}
+		return dramaModelNames(), nil
+	}
+	if account.Platform == PlatformShuikuleSeedance {
+		// Local table, like XM: the two models whose limits are known, no request needed. Which of
+		// them a key may call depends on the key's group on the upstream, so the administrator removes
+		// the models the key cannot use from the whitelist.
+		if account.Type != AccountTypeAPIKey || strings.TrimSpace(account.GetOpenAIApiKey()) == "" {
+			return nil, newUpstreamModelSyncConfigError("Shuikule Seedance requires an API key account", nil)
+		}
+		return shuikuleModelNames(), nil
+	}
+	if account.Platform == PlatformJYYSeedance {
+		// Local table, like XM: the four models whose limits are known, no request needed. Which of
+		// them a key may call depends on the key's group on the upstream, so the administrator removes
+		// the models the key cannot use from the whitelist.
+		if account.Type != AccountTypeAPIKey || strings.TrimSpace(account.GetOpenAIApiKey()) == "" {
+			return nil, newUpstreamModelSyncConfigError("JYY Seedance requires an API key account", nil)
+		}
+		return jyyModelNames(), nil
+	}
 	if account.Platform == PlatformKyyWan {
 		// Local table: the model whose limits are known, no request needed. The upstream's center has
 		// more Wan3.0 models, but only those in kyyWanModels can be called through this platform.
@@ -466,6 +502,21 @@ func (s *AccountTestService) buildPPVideoUpstreamModelsRequest(ctx context.Conte
 	}
 	if baseURL == "" && account.Platform == PlatformV6KSeedance {
 		baseURL = V6KSeedanceDefaultBaseURL
+	}
+	if baseURL == "" && account.Platform == PlatformFoxSeedance {
+		baseURL = FoxSeedanceDefaultBaseURL
+	}
+	if baseURL == "" && account.Platform == PlatformShuikuleSeedance {
+		baseURL = ShuikuleSeedanceDefaultBaseURL
+	}
+	if baseURL == "" && account.Platform == PlatformJYYSeedance {
+		baseURL = JYYSeedanceDefaultBaseURL
+	}
+	if baseURL == "" && account.Platform == PlatformEvenSeedance {
+		baseURL = EvenSeedanceDefaultBaseURL
+	}
+	if baseURL == "" && account.Platform == PlatformDramaSeedance {
+		baseURL = DramaSeedanceDefaultBaseURL
 	}
 	if baseURL == "" && account.Platform == PlatformKyyWan {
 		baseURL = KyyWanDefaultBaseURL
@@ -832,7 +883,7 @@ func dedupeAndSortModelIDs(models []string) []string {
 }
 
 func filterUpstreamModelsForPlatform(platform string, models []string) []string {
-	if platform == Platform88APIVideo || platform == PlatformOPONE || platform == PlatformMiaowuSeedance || platform == PlatformPaisioSeedance || platform == PlatformApophisSeedance {
+	if platform == Platform88APIVideo || platform == PlatformOPONE || platform == PlatformMiaowuSeedance || platform == PlatformPaisioSeedance || platform == PlatformApophisSeedance || platform == PlatformEvenSeedance {
 		// Model discovery must remain open to new upstream names. Administrators
 		// select video models from the live list before saving the account.
 		return models

@@ -44,6 +44,9 @@ type PPVideoTaskAdminRecord struct {
 	AccountName string
 	GroupID     *int64
 	GroupName   string
+
+	// ReferenceAssets 是用户提交的参考素材链接；历史任务与未带素材的任务为空。
+	ReferenceAssets []PPVideoReferenceAsset
 }
 
 // PPVideoTaskAdminQueryRepository 是管理端任务列表需要的可选仓储能力。

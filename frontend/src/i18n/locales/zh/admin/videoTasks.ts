@@ -37,7 +37,21 @@ export default {
       billing: '结算状态',
       held: '冻结积分',
       endpoint: '调用接口',
-      viewUser: '查看该用户的任务'
+      viewUser: '查看该用户的任务',
+      assets: '参考素材',
+      assetsHint: '提交任务时记录的素材链接；链接过期或来源限制时可能无法加载。',
+      assetLoadFailed: '加载失败',
+      assetOpen: '打开原链接',
+      assetVideo: '视频',
+      assetAudio: '音频',
+      assetRole: {
+        first_frame: '首帧',
+        last_frame: '尾帧',
+        reference: '参考',
+        reference_image: '参考图',
+        reference_video: '参考视频',
+        reference_audio: '参考音频'
+      }
     }
   }
 }

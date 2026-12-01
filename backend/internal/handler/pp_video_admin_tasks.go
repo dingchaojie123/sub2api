@@ -38,22 +38,30 @@ type adminVideoTask struct {
 	AccountName    string `json:"account_name"`
 	GroupID        *int64 `json:"group_id"`
 	GroupName      string `json:"group_name"`
+
+	// ReferenceAssets 是用户提交的参考素材（图片 / 视频 / 音频）链接，供详情展示；没有时为空数组。
+	ReferenceAssets []service.PPVideoReferenceAsset `json:"reference_assets"`
 }
 
 func adminVideoTaskFromRecord(record *service.PPVideoTaskAdminRecord) adminVideoTask {
+	assets := record.ReferenceAssets
+	if assets == nil {
+		assets = []service.PPVideoReferenceAsset{}
+	}
 	return adminVideoTask{
-		userVideoTask:  userVideoTaskFromRecord(&record.PPVideoTaskRecord),
-		UpstreamTaskID: strings.TrimSpace(record.TaskID),
-		Platform:       record.Platform,
-		BillingStatus:  record.BillingStatus,
-		UserID:         record.UserID,
-		UserEmail:      record.UserEmail,
-		Username:       record.Username,
-		APIKeyID:       record.APIKeyID,
-		AccountID:      record.AccountID,
-		AccountName:    record.AccountName,
-		GroupID:        record.GroupID,
-		GroupName:      record.GroupName,
+		userVideoTask:   userVideoTaskFromRecord(&record.PPVideoTaskRecord),
+		UpstreamTaskID:  strings.TrimSpace(record.TaskID),
+		Platform:        record.Platform,
+		BillingStatus:   record.BillingStatus,
+		UserID:          record.UserID,
+		UserEmail:       record.UserEmail,
+		Username:        record.Username,
+		APIKeyID:        record.APIKeyID,
+		AccountID:       record.AccountID,
+		AccountName:     record.AccountName,
+		GroupID:         record.GroupID,
+		GroupName:       record.GroupName,
+		ReferenceAssets: assets,
 	}
 }
 

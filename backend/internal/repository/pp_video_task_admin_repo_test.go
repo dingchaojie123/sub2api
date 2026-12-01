@@ -20,6 +20,7 @@ func newPPVideoTaskAdminRecordRows() *sqlmock.Rows {
 		"generated_video_duration_milliseconds", "hold_amount", "actual_cost",
 		"last_error_code", "last_error_message", "created_at", "finished_at", "settled_at", "failure_response_body",
 		"user_id", "user_email", "username", "api_key_id", "account_id", "account_name", "group_id", "group_name",
+		"reference_assets",
 	})
 }
 
@@ -76,11 +77,12 @@ func TestListPPVideoTasksForAdmin_ReturnsOwnershipAcrossUsers(t *testing.T) {
 			AddRow("ppvidtask_1", "upstream_1", "prod-key", service.PlatformCTMOSeedance, service.PPVideoOperationGeneric,
 				"seedance2.0", "succeeded", service.PPVideoBillingStatusCaptured, "a cat", 1, "720p",
 				5, int64(5000), int64(5000), 2.5, 2.5, "", "", created, created, created, "",
-				int64(7), "alice@example.com", "alice", int64(11), int64(3), "ctmo-main", int64(5), "video-group").
+				int64(7), "alice@example.com", "alice", int64(11), int64(3), "ctmo-main", int64(5), "video-group",
+				`[{"type":"image","role":"first_frame","name":"hero","url":"https://cdn.example.com/a.png"},{"type":"image","url":"javascript:alert(1)"}]`).
 			AddRow("ppvidtask_2", "", "", service.PlatformKling, service.PPVideoOperationKlingTextToVideo,
 				"kling-v3", "failed", service.PPVideoBillingStatusReleased, "", 1, "",
 				5, int64(0), int64(0), 3.0, nil, "upstream_error", "boom", created, nil, nil, "",
-				int64(8), "bob@example.com", "", int64(12), int64(4), "", nil, ""))
+				int64(8), "bob@example.com", "", int64(12), int64(4), "", nil, "", ""))
 
 	repo := &usageBillingRepository{db: db}
 	records, total, err := repo.ListPPVideoTasksForAdmin(ctx, service.PPVideoTaskAdminListFilter{})
@@ -97,6 +99,10 @@ func TestListPPVideoTasksForAdmin_ReturnsOwnershipAcrossUsers(t *testing.T) {
 	require.Equal(t, int64(8), records[1].UserID)
 	require.Nil(t, records[1].GroupID, "a task without a group keeps group_id nil")
 	require.Equal(t, "boom", records[1].FailureReason())
+	require.Equal(t, []service.PPVideoReferenceAsset{
+		{Type: "image", Role: "first_frame", Name: "hero", URL: "https://cdn.example.com/a.png"},
+	}, records[0].ReferenceAssets, "non-http(s) links stored in the column are dropped on read")
+	require.Empty(t, records[1].ReferenceAssets)
 	require.NoError(t, mock.ExpectationsWereMet())
 }
 

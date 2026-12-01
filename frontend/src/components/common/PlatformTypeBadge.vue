@@ -114,6 +114,11 @@ const platformLabel = computed(() => {
 	if (props.platform === 'xm-seedance') return 'XM Seedance'
 	if (props.platform === 'naiwa-seedance') return '奶蛙 Seedance'
 	if (props.platform === 'v6k-seedance') return 'V6K Seedance'
+	if (props.platform === 'fox-seedance') return '狐AI Seedance'
+	if (props.platform === 'shuikule-seedance') return 'Shuikule Seedance'
+	if (props.platform === 'jyy-seedance') return 'JYY Seedance'
+	if (props.platform === 'even-seedance') return 'Even Seedance'
+	if (props.platform === 'drama-seedance') return 'Drama Seedance'
   if (props.platform === 'mai-token-seedance') return 'Mai Token Seedance'
   if (props.platform === 'seedance-hub') return 'Seedance 综合'
   if (props.platform === 'guangying') return '光影 AI Seedance'
@@ -286,6 +291,21 @@ const platformClass = computed(() => {
 	if (props.platform === 'v6k-seedance') {
 		return 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300'
 	}
+	if (props.platform === 'fox-seedance') {
+		return 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300'
+	}
+	if (props.platform === 'shuikule-seedance') {
+		return 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300'
+	}
+	if (props.platform === 'jyy-seedance') {
+		return 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300'
+	}
+	if (props.platform === 'even-seedance') {
+		return 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300'
+	}
+	if (props.platform === 'drama-seedance') {
+		return 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300'
+	}
   if (props.platform === 'mai-token-seedance') {
     return 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300'
   }
@@ -412,6 +432,21 @@ const typeClass = computed(() => {
 	}
 	if (props.platform === 'v6k-seedance') {
 		return 'bg-indigo-100 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-300'
+	}
+	if (props.platform === 'fox-seedance') {
+		return 'bg-orange-100 text-orange-600 dark:bg-orange-900/30 dark:text-orange-300'
+	}
+	if (props.platform === 'shuikule-seedance') {
+		return 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-300'
+	}
+	if (props.platform === 'jyy-seedance') {
+		return 'bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-300'
+	}
+	if (props.platform === 'even-seedance') {
+		return 'bg-rose-100 text-rose-600 dark:bg-rose-900/30 dark:text-rose-300'
+	}
+	if (props.platform === 'drama-seedance') {
+		return 'bg-cyan-100 text-cyan-600 dark:bg-cyan-900/30 dark:text-cyan-300'
 	}
   if (props.platform === 'mai-token-seedance') {
     return 'bg-cyan-100 text-cyan-600 dark:bg-cyan-900/30 dark:text-cyan-300'

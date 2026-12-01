@@ -170,7 +170,7 @@ func IsPPVideoPlatform(platform string) bool {
 	switch strings.TrimSpace(platform) {
 	case Platform88APIVideo:
 		return true
-	case PlatformKling, PlatformHappyHourse, PlatformSeedance, PlatformCTMOSeedance, PlatformXingAPISeedance, PlatformJijiuSeedance, PlatformMiaowuSeedance, PlatformPaisioSeedance, PlatformApophisSeedance, PlatformXSNSeedance, PlatformFengyueSeedance, PlatformHongpeiSeedance, PlatformVshiSeedance, PlatformHuahuoSeedance, PlatformZexiSeedance, PlatformXMSeedance, PlatformNaiwaSeedance, PlatformV6KSeedance, PlatformMaiTokenSeedance, PlatformGuangying, PlatformOPONE, PlatformByteDance, PlatformWan3, PlatformKyyWan, PlatformMiniMaxH3, PlatformMiniMaxH3CompShare, PlatformPixverseV6, PlatformGrokImagineVideo, PlatformKuaishou:
+	case PlatformKling, PlatformHappyHourse, PlatformSeedance, PlatformCTMOSeedance, PlatformXingAPISeedance, PlatformJijiuSeedance, PlatformMiaowuSeedance, PlatformPaisioSeedance, PlatformApophisSeedance, PlatformXSNSeedance, PlatformFengyueSeedance, PlatformHongpeiSeedance, PlatformVshiSeedance, PlatformHuahuoSeedance, PlatformZexiSeedance, PlatformXMSeedance, PlatformNaiwaSeedance, PlatformV6KSeedance, PlatformFoxSeedance, PlatformShuikuleSeedance, PlatformJYYSeedance, PlatformEvenSeedance, PlatformDramaSeedance, PlatformMaiTokenSeedance, PlatformGuangying, PlatformOPONE, PlatformByteDance, PlatformWan3, PlatformKyyWan, PlatformMiniMaxH3, PlatformMiniMaxH3CompShare, PlatformPixverseV6, PlatformGrokImagineVideo, PlatformKuaishou:
 		return true
 	default:
 		return false
@@ -396,6 +396,46 @@ func preparePPVideoRequestBody(platform string, operation PPVideoOperation, body
 			return nil, PPVideoPublicRequest{}, fmt.Errorf("platform %q does not support operation %q", platform, operation)
 		}
 		payload, err = normalizeV6KSeedancePayload(body, &public)
+		if err != nil {
+			return nil, PPVideoPublicRequest{}, err
+		}
+	case PlatformFoxSeedance:
+		if operation != PPVideoOperationGeneric {
+			return nil, PPVideoPublicRequest{}, fmt.Errorf("platform %q does not support operation %q", platform, operation)
+		}
+		payload, err = normalizeFoxSeedancePayload(body, &public)
+		if err != nil {
+			return nil, PPVideoPublicRequest{}, err
+		}
+	case PlatformShuikuleSeedance:
+		if operation != PPVideoOperationGeneric {
+			return nil, PPVideoPublicRequest{}, fmt.Errorf("platform %q does not support operation %q", platform, operation)
+		}
+		payload, err = normalizeShuikuleSeedancePayload(body, &public)
+		if err != nil {
+			return nil, PPVideoPublicRequest{}, err
+		}
+	case PlatformJYYSeedance:
+		if operation != PPVideoOperationGeneric {
+			return nil, PPVideoPublicRequest{}, fmt.Errorf("platform %q does not support operation %q", platform, operation)
+		}
+		payload, err = normalizeJYYSeedancePayload(body, &public)
+		if err != nil {
+			return nil, PPVideoPublicRequest{}, err
+		}
+	case PlatformEvenSeedance:
+		if operation != PPVideoOperationGeneric {
+			return nil, PPVideoPublicRequest{}, fmt.Errorf("platform %q does not support operation %q", platform, operation)
+		}
+		payload, err = normalizeEvenSeedancePayload(body, &public)
+		if err != nil {
+			return nil, PPVideoPublicRequest{}, err
+		}
+	case PlatformDramaSeedance:
+		if operation != PPVideoOperationGeneric {
+			return nil, PPVideoPublicRequest{}, fmt.Errorf("platform %q does not support operation %q", platform, operation)
+		}
+		payload, err = normalizeDramaSeedancePayload(body, &public)
 		if err != nil {
 			return nil, PPVideoPublicRequest{}, err
 		}
@@ -2254,7 +2294,7 @@ func ppVideoUpstreamPath(platform string, operation PPVideoOperation, taskID str
 
 	var path string
 	switch platform {
-	case Platform88APIVideo, PlatformCTMOSeedance, PlatformJijiuSeedance, PlatformMiaowuSeedance, PlatformPaisioSeedance, PlatformApophisSeedance, PlatformXSNSeedance, PlatformFengyueSeedance, PlatformHongpeiSeedance, PlatformHuahuoSeedance, PlatformZexiSeedance, PlatformXMSeedance, PlatformNaiwaSeedance, PlatformV6KSeedance, PlatformMaiTokenSeedance, PlatformOPONE:
+	case Platform88APIVideo, PlatformCTMOSeedance, PlatformJijiuSeedance, PlatformMiaowuSeedance, PlatformPaisioSeedance, PlatformApophisSeedance, PlatformXSNSeedance, PlatformFengyueSeedance, PlatformHongpeiSeedance, PlatformHuahuoSeedance, PlatformZexiSeedance, PlatformXMSeedance, PlatformNaiwaSeedance, PlatformV6KSeedance, PlatformFoxSeedance, PlatformShuikuleSeedance, PlatformJYYSeedance, PlatformDramaSeedance, PlatformMaiTokenSeedance, PlatformOPONE:
 		if operation != PPVideoOperationGeneric {
 			return "", fmt.Errorf("platform %q does not support operation %q", platform, operation)
 		}
@@ -2262,6 +2302,15 @@ func ppVideoUpstreamPath(platform string, operation PPVideoOperation, taskID str
 			return "/v1/videos/" + url.PathEscape(taskID), nil
 		}
 		return "/v1/videos", nil
+	case PlatformEvenSeedance:
+		// The unified generations pair: the answer of GET /v1/videos/{id} changes shape per model.
+		if operation != PPVideoOperationGeneric {
+			return "", fmt.Errorf("platform %q does not support operation %q", platform, operation)
+		}
+		if taskID != "" {
+			return evenVideoGenerationsPath + "/" + url.PathEscape(taskID), nil
+		}
+		return evenVideoGenerationsPath, nil
 	case PlatformVshiSeedance:
 		if operation != PPVideoOperationGeneric {
 			return "", fmt.Errorf("platform %q does not support operation %q", platform, operation)
@@ -2571,6 +2620,21 @@ func ParsePPVideoResponse(platform string, body []byte) (PPVideoResponse, error)
 	if platform == PlatformV6KSeedance {
 		return finalizeV6KSeedanceResponse(result, body), nil
 	}
+	if platform == PlatformFoxSeedance {
+		return finalizeFoxSeedanceResponse(result, body), nil
+	}
+	if platform == PlatformShuikuleSeedance {
+		return finalizeShuikuleSeedanceResponse(result, body), nil
+	}
+	if platform == PlatformJYYSeedance {
+		return finalizeJYYSeedanceResponse(result, body), nil
+	}
+	if platform == PlatformEvenSeedance {
+		return finalizeEvenSeedanceResponse(result, body), nil
+	}
+	if platform == PlatformDramaSeedance {
+		return finalizeDramaSeedanceResponse(result, body), nil
+	}
 	ctmoExplicitError := platform == PlatformCTMOSeedance && ppVideoResponseHasExplicitError(body)
 	if ctmoExplicitError && result.ErrorMessage == "" {
 		result.ErrorMessage = ppVideoCTMOErrorMessage(body)
@@ -2670,7 +2734,7 @@ func NormalizePPVideoPublicResponse(platform string, raw []byte, public PPVideoP
 	if platform == PlatformMaiTokenSeedance && NormalizePPVideoTaskStatus(parsed.Status) != PPVideoTaskStatusSucceeded {
 		raw = ppVideoWithoutPublicVideoURL(raw)
 	}
-	if (platform == PlatformJijiuSeedance || platform == PlatformMiaowuSeedance || platform == PlatformPaisioSeedance || platform == PlatformApophisSeedance || platform == PlatformXSNSeedance || platform == PlatformFengyueSeedance || platform == PlatformHongpeiSeedance || platform == PlatformVshiSeedance || platform == PlatformHuahuoSeedance || platform == PlatformZexiSeedance || platform == PlatformXMSeedance || platform == PlatformNaiwaSeedance || platform == PlatformV6KSeedance) && NormalizePPVideoTaskStatus(parsed.Status) != PPVideoTaskStatusSucceeded {
+	if (platform == PlatformJijiuSeedance || platform == PlatformMiaowuSeedance || platform == PlatformPaisioSeedance || platform == PlatformApophisSeedance || platform == PlatformXSNSeedance || platform == PlatformFengyueSeedance || platform == PlatformHongpeiSeedance || platform == PlatformVshiSeedance || platform == PlatformHuahuoSeedance || platform == PlatformZexiSeedance || platform == PlatformXMSeedance || platform == PlatformNaiwaSeedance || platform == PlatformV6KSeedance || platform == PlatformFoxSeedance || platform == PlatformShuikuleSeedance || platform == PlatformJYYSeedance || platform == PlatformEvenSeedance || platform == PlatformDramaSeedance) && NormalizePPVideoTaskStatus(parsed.Status) != PPVideoTaskStatusSucceeded {
 		// The upstream may carry a result address while the task is still running.
 		raw = ppVideoWithoutPublicVideoURL(raw)
 	}
@@ -2800,6 +2864,41 @@ func NormalizePPVideoPublicResponse(platform string, raw []byte, public PPVideoP
 		// The task object may carry the upstream's own usage and cost figures, which are its price to us.
 		ppVideoV6KRemoveUpstreamFields(payload)
 	}
+	if platform == PlatformFoxSeedance {
+		if publicModel, ok := ppVideoFoxPublicModel(model); ok {
+			model = publicModel
+		}
+		// The task object may carry the upstream's own usage and cost figures, which are its price to us.
+		ppVideoFoxRemoveUpstreamFields(payload)
+	}
+	if platform == PlatformShuikuleSeedance {
+		if publicModel, ok := ppVideoShuikulePublicModel(model); ok {
+			model = publicModel
+		}
+		// The task object may carry the upstream's own usage and cost figures, which are its price to us.
+		ppVideoShuikuleRemoveUpstreamFields(payload)
+	}
+	if platform == PlatformJYYSeedance {
+		if publicModel, ok := ppVideoJYYPublicModel(model); ok {
+			model = publicModel
+		}
+		// The task object may carry the upstream's own usage and cost figures, which are its price to us.
+		ppVideoJYYRemoveUpstreamFields(payload)
+	}
+	if platform == PlatformEvenSeedance {
+		if publicModel, ok := ppVideoEvenPublicModel(model); ok {
+			model = publicModel
+		}
+		// The task object carries the upstream's own row id, usage figures and raw receipt (data.data).
+		ppVideoEvenRemoveUpstreamFields(payload)
+	}
+	if platform == PlatformDramaSeedance {
+		if publicModel, ok := ppVideoDramaPublicModel(model); ok {
+			model = publicModel
+		}
+		// The task object may carry the upstream's own usage and cost figures, which are its price to us.
+		ppVideoDramaRemoveUpstreamFields(payload)
+	}
 	if platform == PlatformKyyWan {
 		if spec, ok := kyyWanModelSpecFor(model); ok {
 			model = spec.Name
@@ -2821,7 +2920,7 @@ func NormalizePPVideoPublicResponse(platform string, raw []byte, public PPVideoP
 			}
 		}
 		videoURL = "/v1/videos/" + url.PathEscape(taskID) + "/content"
-	} else if (platform == PlatformCTMOSeedance || platform == PlatformXingAPISeedance || platform == PlatformJijiuSeedance || platform == PlatformMiaowuSeedance || platform == PlatformPaisioSeedance || platform == PlatformApophisSeedance || platform == PlatformXSNSeedance || platform == PlatformFengyueSeedance || platform == PlatformHongpeiSeedance || platform == PlatformVshiSeedance || platform == PlatformHuahuoSeedance || platform == PlatformZexiSeedance || platform == PlatformXMSeedance || platform == PlatformNaiwaSeedance || platform == PlatformV6KSeedance || platform == PlatformMaiTokenSeedance) && parsed.Status == PPVideoTaskStatusSucceeded && taskID != "" {
+	} else if (platform == PlatformCTMOSeedance || platform == PlatformXingAPISeedance || platform == PlatformJijiuSeedance || platform == PlatformMiaowuSeedance || platform == PlatformPaisioSeedance || platform == PlatformApophisSeedance || platform == PlatformXSNSeedance || platform == PlatformFengyueSeedance || platform == PlatformHongpeiSeedance || platform == PlatformVshiSeedance || platform == PlatformHuahuoSeedance || platform == PlatformZexiSeedance || platform == PlatformXMSeedance || platform == PlatformNaiwaSeedance || platform == PlatformV6KSeedance || platform == PlatformFoxSeedance || platform == PlatformShuikuleSeedance || platform == PlatformEvenSeedance || platform == PlatformDramaSeedance || platform == PlatformMaiTokenSeedance) && parsed.Status == PPVideoTaskStatusSucceeded && taskID != "" {
 		if platform == PlatformMiaowuSeedance {
 			// The upstream documents a direct result url that may be absent when the result
 			// needs authentication. Keep the direct address as a fallback for the content
@@ -2833,7 +2932,7 @@ func NormalizePPVideoPublicResponse(platform string, raw []byte, public PPVideoP
 		videoURL = "/v1/videos/" + url.PathEscape(taskID) + "/content"
 	}
 	if videoURL != "" {
-		if platform == PlatformMaiTokenSeedance || platform == PlatformJijiuSeedance || platform == PlatformMiaowuSeedance || platform == PlatformPaisioSeedance || platform == PlatformApophisSeedance || platform == PlatformXSNSeedance || platform == PlatformFengyueSeedance || platform == PlatformHongpeiSeedance || platform == PlatformVshiSeedance || platform == PlatformHuahuoSeedance || platform == PlatformZexiSeedance || platform == PlatformXMSeedance || platform == PlatformNaiwaSeedance || platform == PlatformV6KSeedance {
+		if platform == PlatformMaiTokenSeedance || platform == PlatformJijiuSeedance || platform == PlatformMiaowuSeedance || platform == PlatformPaisioSeedance || platform == PlatformApophisSeedance || platform == PlatformXSNSeedance || platform == PlatformFengyueSeedance || platform == PlatformHongpeiSeedance || platform == PlatformVshiSeedance || platform == PlatformHuahuoSeedance || platform == PlatformZexiSeedance || platform == PlatformXMSeedance || platform == PlatformNaiwaSeedance || platform == PlatformV6KSeedance || platform == PlatformFoxSeedance || platform == PlatformShuikuleSeedance || platform == PlatformEvenSeedance || platform == PlatformDramaSeedance {
 			// Never expose the upstream's own address (full link, relative path or ticket).
 			ppVideoRemoveVideoURLFields(payload)
 		}
@@ -3134,6 +3233,32 @@ func PPVideoBillingMetadataFromRequest(platform string, body []byte) PPVideoBill
 	}
 	if platform == PlatformV6KSeedance && metadata.VideoResolution == "" {
 		if spec, ok := v6kModelSpecFor(metadata.Model); ok {
+			metadata.VideoResolution = spec.defaultResolution()
+		}
+	}
+	if platform == PlatformFoxSeedance && metadata.VideoResolution == "" {
+		if spec, ok := foxModelSpecFor(metadata.Model); ok {
+			metadata.VideoResolution = spec.defaultResolution()
+		}
+	}
+	if platform == PlatformShuikuleSeedance && metadata.VideoResolution == "" {
+		if spec, ok := shuikuleModelSpecFor(metadata.Model); ok {
+			metadata.VideoResolution = spec.defaultResolution()
+		}
+	}
+	if platform == PlatformJYYSeedance && metadata.VideoResolution == "" {
+		if spec, ok := jyyModelSpecFor(metadata.Model); ok {
+			metadata.VideoResolution = spec.defaultResolution()
+		}
+	}
+	if platform == PlatformDramaSeedance && metadata.VideoResolution == "" {
+		if spec, ok := dramaModelSpecFor(metadata.Model); ok {
+			metadata.VideoResolution = spec.defaultResolution()
+		}
+	}
+	if platform == PlatformEvenSeedance && metadata.VideoResolution == "" {
+		// Only a table row with a default resolution can leave it out; any other model must send it.
+		if spec, ok := evenTableSpecFor(metadata.Model); ok && spec.DefaultResolution != "" {
 			metadata.VideoResolution = spec.defaultResolution()
 		}
 	}
@@ -3953,6 +4078,16 @@ func ppVideoModelBelongsToPlatform(platform string, model string) bool {
 		return ppVideoIsNaiwaSeedanceModel(model)
 	case PlatformV6KSeedance:
 		return ppVideoIsV6KSeedanceModel(model)
+	case PlatformFoxSeedance:
+		return ppVideoIsFoxSeedanceModel(model)
+	case PlatformShuikuleSeedance:
+		return ppVideoIsShuikuleSeedanceModel(model)
+	case PlatformJYYSeedance:
+		return ppVideoIsJYYSeedanceModel(model)
+	case PlatformEvenSeedance:
+		return ppVideoIsEvenSeedanceModel(model)
+	case PlatformDramaSeedance:
+		return ppVideoIsDramaSeedanceModel(model)
 	case PlatformMaiTokenSeedance:
 		_, ok := ppVideoMaiTokenPublicModel(model)
 		return ok
@@ -3980,7 +4115,10 @@ func ppVideoModelBelongsToPlatform(platform string, model string) bool {
 }
 
 func ppVideoModelKnownForeignToPlatform(platform string, model string) bool {
-	if platform == Platform88APIVideo {
+	if platform == Platform88APIVideo || platform == PlatformEvenSeedance {
+		// Open model sets: the upstream names its models itself (doubao-seedance-*, sd-2-*, ...), so no
+		// name is foreign. PlatformEvenSeedance is deliberately not in the candidate list below: it
+		// claims every non-empty name.
 		return false
 	}
 	model = strings.TrimSpace(model)
@@ -3993,7 +4131,7 @@ func ppVideoModelKnownForeignToPlatform(platform string, model string) bool {
 	if ppVideoIsJimengModel(model) {
 		return true
 	}
-	for _, candidate := range []string{PlatformKling, PlatformHappyHourse, PlatformSeedance, PlatformCTMOSeedance, PlatformMaiTokenSeedance, PlatformMiaowuSeedance, PlatformPaisioSeedance, PlatformApophisSeedance, PlatformXSNSeedance, PlatformFengyueSeedance, PlatformHongpeiSeedance, PlatformVshiSeedance, PlatformHuahuoSeedance, PlatformZexiSeedance, PlatformXMSeedance, PlatformNaiwaSeedance, PlatformV6KSeedance, PlatformGuangying, PlatformOPONE, PlatformByteDance, PlatformWan3, PlatformKyyWan, PlatformMiniMaxH3, PlatformMiniMaxH3CompShare, PlatformPixverseV6, PlatformGrokImagineVideo, PlatformKuaishou} {
+	for _, candidate := range []string{PlatformKling, PlatformHappyHourse, PlatformSeedance, PlatformCTMOSeedance, PlatformMaiTokenSeedance, PlatformMiaowuSeedance, PlatformPaisioSeedance, PlatformApophisSeedance, PlatformXSNSeedance, PlatformFengyueSeedance, PlatformHongpeiSeedance, PlatformVshiSeedance, PlatformHuahuoSeedance, PlatformZexiSeedance, PlatformXMSeedance, PlatformNaiwaSeedance, PlatformV6KSeedance, PlatformFoxSeedance, PlatformShuikuleSeedance, PlatformJYYSeedance, PlatformDramaSeedance, PlatformGuangying, PlatformOPONE, PlatformByteDance, PlatformWan3, PlatformKyyWan, PlatformMiniMaxH3, PlatformMiniMaxH3CompShare, PlatformPixverseV6, PlatformGrokImagineVideo, PlatformKuaishou} {
 		if candidate == platform {
 			continue
 		}
@@ -4071,6 +4209,26 @@ func filterPPVideoPublicModelsForPlatform(platform string, models []string) []st
 	if platform == PlatformV6KSeedance {
 		// A whitelist saved under an upstream id (官方按条SD2.0, ...) is listed under the public name.
 		return ppVideoV6KPublicModels(models)
+	}
+	if platform == PlatformFoxSeedance {
+		// A whitelist saved under an upstream id (sd-2.5-满血, ...) is listed under the public name.
+		return ppVideoFoxPublicModels(models)
+	}
+	if platform == PlatformShuikuleSeedance {
+		// A whitelist saved under an upstream id (BD Seedance2.5, ...) is listed under the public name.
+		return ppVideoShuikulePublicModels(models)
+	}
+	if platform == PlatformJYYSeedance {
+		// A whitelist saved under an upstream id (全能2.0-fast-480p-jyy-v, ...) is listed under the public name.
+		return ppVideoJYYPublicModels(models)
+	}
+	if platform == PlatformEvenSeedance {
+		// Open model set: every name the account lists stays discoverable (a table row only renames).
+		return ppVideoEvenPublicModels(models)
+	}
+	if platform == PlatformDramaSeedance {
+		// A whitelist saved under the upstream id (seedance2.0-Mini-A) is listed under the public name.
+		return ppVideoDramaPublicModels(models)
 	}
 	if platform == PlatformKyyWan {
 		// The upstream's model list holds every model of its center; only the table's models stay.

@@ -68,6 +68,11 @@ const (
 	PlatformXMSeedance         = domain.PlatformXMSeedance
 	PlatformNaiwaSeedance      = domain.PlatformNaiwaSeedance
 	PlatformV6KSeedance        = domain.PlatformV6KSeedance
+	PlatformFoxSeedance        = domain.PlatformFoxSeedance
+	PlatformShuikuleSeedance   = domain.PlatformShuikuleSeedance
+	PlatformJYYSeedance        = domain.PlatformJYYSeedance
+	PlatformEvenSeedance       = domain.PlatformEvenSeedance
+	PlatformDramaSeedance      = domain.PlatformDramaSeedance
 	PlatformMaiTokenSeedance   = domain.PlatformMaiTokenSeedance
 	PlatformSeedanceHub        = domain.PlatformSeedanceHub
 	PlatformGuangying          = domain.PlatformGuangying
@@ -118,6 +123,11 @@ var AllowedQuotaPlatforms = []string{
 	PlatformXMSeedance,
 	PlatformNaiwaSeedance,
 	PlatformV6KSeedance,
+	PlatformFoxSeedance,
+	PlatformShuikuleSeedance,
+	PlatformJYYSeedance,
+	PlatformEvenSeedance,
+	PlatformDramaSeedance,
 	PlatformMaiTokenSeedance,
 	PlatformSeedanceHub,
 	PlatformGuangying,

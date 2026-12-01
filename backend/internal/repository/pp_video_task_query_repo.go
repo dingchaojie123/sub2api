@@ -173,6 +173,20 @@ func (r *usageBillingRepository) SetPPVideoTaskPrompt(ctx context.Context, local
 	return err
 }
 
+// SetPPVideoTaskReferenceAssets 只在素材仍为空时写入，不覆盖已有内容，也不改 updated_at（避免干扰轮询排序）。
+func (r *usageBillingRepository) SetPPVideoTaskReferenceAssets(ctx context.Context, localTaskID, assetsJSON string) error {
+	if r == nil || r.db == nil {
+		return sql.ErrConnDone
+	}
+	_, err := r.db.ExecContext(ctx, `
+		UPDATE pp_video_tasks
+		SET reference_assets = $2
+		WHERE local_task_id = $1
+			AND reference_assets = ''
+	`, strings.TrimSpace(localTaskID), assetsJSON)
+	return err
+}
+
 func scanPPVideoTaskRecord(row ppVideoTaskScanner) (*service.PPVideoTaskRecord, error) {
 	var record service.PPVideoTaskRecord
 	if err := scanPPVideoTaskRecordInto(row, &record); err != nil {
